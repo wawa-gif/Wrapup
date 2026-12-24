@@ -14,7 +14,16 @@ export type GiftType =
   | 'file'
   | 'blind_box';
 
-export type BlindBoxSeriesId = 'hirono_in_between' | 'fuggler_alley_cat' | 'fuggler_classic';
+export type BlindBoxSeriesId =
+  | 'hirono_in_between'
+  | 'fuggler_alley_cat'
+  | 'fuggler_classic'
+  | 'mini_cars'
+  | 'car_keys'
+  | 'labubu'
+  | 'popmarts'
+  | 'actual_cars'
+  | 'anime';
 
 export type WrappingPattern = 'solid' | 'stars' | 'stripes' | 'snowflake' | 'twine';
 

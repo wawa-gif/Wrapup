@@ -8,6 +8,14 @@ import {
   type BlindBoxFigureDef,
   type BlindBoxSeriesDef,
 } from '../systems/blindBoxCatalog';
+import {
+  buildActualCarFigure,
+  buildAnimeFigure,
+  buildCarKeyFigure,
+  buildLabubuFigure,
+  buildMiniCarFigure,
+  buildPopmartFigure,
+} from '../systems/blindBoxModels';
 import type { BlindBoxSeriesId } from '../types/recipient';
 
 interface BlindBox3DStageProps {
@@ -125,6 +133,138 @@ function makeBoxFaceTexture(
       ctx.fillStyle = series.boxColors.accent;
       ctx.font = 'bold 26px sans-serif';
       ctx.fillText('WARNING: WEIRD TEETH', cx, cy + 165);
+    } else if (series.id === 'mini_cars' || series.id === 'actual_cars') {
+      // Racing emblem badge + sleek silhouette
+      ctx.fillStyle = '#141922';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 126, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = series.boxColors.accent;
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      // Speed stripes
+      ctx.fillStyle = series.boxColors.accent;
+      ctx.fillRect(cx - 88, cy + 36, 176, 8);
+      ctx.fillStyle = series.boxColors.secondary;
+      ctx.fillRect(cx - 68, cy + 52, 136, 5);
+      // Stylized car silhouette
+      ctx.fillStyle = series.boxColors.secondary;
+      ctx.beginPath();
+      ctx.moveTo(cx - 78, cy + 18);
+      ctx.lineTo(cx - 56, cy - 22);
+      ctx.lineTo(cx + 28, cy - 28);
+      ctx.lineTo(cx + 76, cy + 4);
+      ctx.lineTo(cx + 80, cy + 20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = series.boxColors.accent;
+      ctx.beginPath();
+      ctx.arc(cx - 46, cy + 20, 18, 0, Math.PI * 2);
+      ctx.arc(cx + 46, cy + 20, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = series.boxColors.accent;
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText(series.id === 'mini_cars' ? 'POCKET DIECAST' : 'SCALE 1:64 EDITION', cx, cy + 165);
+    } else if (series.id === 'car_keys') {
+      // Brushed crest & key silhouette
+      ctx.fillStyle = '#11151C';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 126, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = series.boxColors.secondary;
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.strokeStyle = series.boxColors.secondary;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 42, 30, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = series.boxColors.secondary;
+      ctx.fillRect(cx - 28, cy - 12, 56, 86);
+      ctx.fillStyle = series.boxColors.accent;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 16, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = series.boxColors.secondary;
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText('IGNITION COLLECTIBLE', cx, cy + 165);
+    } else if (series.id === 'labubu') {
+      // Pointed bunny-monster silhouette & sawtooth smile
+      ctx.fillStyle = '#2F3D31';
+      ctx.beginPath();
+      ctx.arc(cx, cy + 10, 120, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = series.boxColors.accent;
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.fillStyle = series.boxColors.secondary;
+      ctx.beginPath();
+      ctx.ellipse(cx - 34, cy - 46, 16, 48, -0.15, 0, Math.PI * 2);
+      ctx.ellipse(cx + 34, cy - 46, 16, 48, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 20, 62, 48, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#2B1F1B';
+      ctx.beginPath();
+      ctx.arc(cx - 22, cy + 10, 8, 0, Math.PI * 2);
+      ctx.arc(cx + 22, cy + 10, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#2B1F1B';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 20, 32, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.stroke();
+      ctx.fillStyle = series.boxColors.accent;
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText('FOREST MONSTER PLUSH', cx, cy + 165);
+    } else if (series.id === 'popmarts') {
+      // Glossy pastel starburst capsule
+      const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 128);
+      grad.addColorStop(0, '#FFF1DA');
+      grad.addColorStop(0.55, series.boxColors.accent);
+      grad.addColorStop(1, 'rgba(59,47,79,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 128, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = series.boxColors.secondary;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 104, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 72px sans-serif';
+      ctx.fillText('✦', cx, cy + 24);
+      ctx.fillStyle = series.boxColors.secondary;
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText('DESIGNER ART TOY', cx, cy + 165);
+    } else if (series.id === 'anime') {
+      // Dynamic manga speedlines + starburst
+      ctx.fillStyle = '#171324';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 128, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = series.boxColors.accent;
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * 48, cy + Math.sin(ang) * 48);
+        ctx.lineTo(cx + Math.cos(ang) * 124, cy + Math.sin(ang) * 124);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = series.boxColors.accent;
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 126, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#FFF3D4';
+      ctx.font = 'bold 64px sans-serif';
+      ctx.fillText('★', cx, cy + 22);
+      ctx.fillStyle = series.boxColors.accent;
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText('CHIBI LEGENDS', cx, cy + 165);
     } else {
       // Quiet moonlit star medallion
       const grad = ctx.createRadialGradient(cx, cy, 12, cx, cy, 136);
@@ -931,12 +1071,36 @@ export default function BlindBox3DStage({
     turntable.add(plinth, trim);
     scene.add(turntable);
 
-    // Build blind box & figure
+    // Build blind box & figure (dispatches all 9 collectible series)
     const box = buildBlindBoxAssembly(series);
-    const figureGroup =
-      pulledFigure.styleVariant === 'hirono'
-        ? buildHironoFigure(pulledFigure)
-        : buildFugglerFigure(pulledFigure);
+    let figureGroup: THREE.Group;
+    switch (pulledFigure.styleVariant) {
+      case 'hirono':
+        figureGroup = buildHironoFigure(pulledFigure);
+        break;
+      case 'fuggler_cat':
+      case 'fuggler_classic':
+        figureGroup = buildFugglerFigure(pulledFigure);
+        break;
+      case 'mini_car':
+        figureGroup = buildMiniCarFigure(pulledFigure);
+        break;
+      case 'car_key':
+        figureGroup = buildCarKeyFigure(pulledFigure);
+        break;
+      case 'labubu':
+        figureGroup = buildLabubuFigure(pulledFigure);
+        break;
+      case 'popmart':
+        figureGroup = buildPopmartFigure(pulledFigure);
+        break;
+      case 'actual_car':
+        figureGroup = buildActualCarFigure(pulledFigure);
+        break;
+      case 'anime':
+        figureGroup = buildAnimeFigure(pulledFigure);
+        break;
+    }
 
     turntable.add(box.group);
     turntable.add(figureGroup);

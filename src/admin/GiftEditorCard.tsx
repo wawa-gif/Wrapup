@@ -37,7 +37,7 @@ const GIFT_TYPES: Array<{ value: GiftType; label: string }> = [
   { value: 'physical_gift', label: 'Physical Gift Announcement' },
   { value: 'mystery', label: 'Mystery Message' },
   { value: 'file', label: 'Uploaded File / Any Keepsake' },
-  { value: 'blind_box', label: '3D Blind Box (Hirono / Fuggler)' },
+  { value: 'blind_box', label: '3D Blind Box Collectible (9 Series)' },
 ];
 
 export const GiftEditorCard: React.FC<GiftEditorCardProps> = ({
