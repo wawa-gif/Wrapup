@@ -4,12 +4,18 @@ export type NarrativeState =
   | 'ARRIVAL'
   | 'ENTERING_CABIN'
   | 'SANTA_INTRO'
+  | 'SEND_GIFT_INTRO'
+  | 'SEND_GIFT_FLOW'
+  | 'MY_GIFTS'
   | 'NAME_INPUT'
   | 'RECIPIENT_VERIFICATION'
   | 'PERSONALIZED_DIALOGUE'
+  | 'GIFT_TREE'
   | 'GIFT_REVEAL'
   | 'LETTER'
   | 'ENDING';
+
+export type CabinJourneyMode = 'receive' | 'send';
 
 export type SantaExpression =
   | 'warm'
@@ -26,9 +32,7 @@ export interface DialogueLine {
   speaker: string;
   text: string;
   expression?: SantaExpression;
-  /** Optional sound cue triggered when this line begins */
   sfx?: 'paper_rustle' | 'magic_chime' | 'floor_creak' | 'door_knock';
-  /** If true, renders softly as an atmospheric narration / inner cabin whisper */
   variant?: 'default' | 'whisper' | 'muffled';
 }
 

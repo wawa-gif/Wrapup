@@ -1,68 +1,77 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { AuthModal } from './components/AuthModal';
 import { CreditsModal } from './components/CreditsModal';
+import { CutsceneOverlay } from './components/CutsceneOverlay';
 import { DialogueBox } from './components/DialogueBox';
 import { EndingOverlay } from './components/EndingOverlay';
 import { GiftRevealOverlay } from './components/GiftRevealOverlay';
+import { GiftTreeStage } from './components/GiftTreeStage';
 import { LetterOverlay } from './components/LetterOverlay';
 import { MainMenu } from './components/MainMenu';
+import { MyGiftsRoom } from './components/MyGiftsRoom';
 import { NameInputOverlay } from './components/NameInputOverlay';
 import { OptionsModal } from './components/OptionsModal';
+import { SendGiftFlow } from './components/SendGiftFlow';
 import { SkipCue } from './components/SkipCue';
 import { StageCanvas } from './components/StageCanvas';
 import { useAudio } from './hooks/useAudio';
+import { useAuth } from './hooks/useAuth';
 import { usePreferences } from './hooks/usePreferences';
 import type { SceneManager } from './scenes/SceneManager';
-import { markGiftOpened, verifyRecipient } from './services/recipientApi';
+import { claimProfileWithInvite, markGiftOpened, verifyRecipient } from './services/recipientApi';
 import {
+  AMBIGUOUS_NAME_LINES,
   ARRIVAL_LINE,
   buildFarewellLines,
   buildGenericRecipient,
   buildPersonalizedLines,
-  PIN_PROMPT_LINE,
   SANTA_INTRO_LINES,
+  SEND_GIFT_FAREWELL_LINES,
+  SEND_GIFT_INTRO_LINES,
   UNKNOWN_VISITOR_LINES,
+  VERIFY_IDENTITY_LINE,
 } from './systems/narrativeMachine';
-import type { DialogueLine, NarrativeState } from './types/narrative';
-import type { PublicRecipientPayload } from './types/recipient';
+import type { CabinJourneyMode, DialogueLine, NarrativeState } from './types/narrative';
+import type { PublicRecipientPayload, SocialGift } from './types/recipient';
 
-// Lazy-load /admin so workshop code stays isolated from the visitor bundle
 const AdminApp = React.lazy(() => import('./admin/AdminApp'));
 
 function WrapUpExperience() {
-  const { preferences, updatePreference } = usePreferences();
+  const { preferences, updatePreference, applySyncedPreferences } = usePreferences();
+  const { auth, refreshAuth, signOut } = useAuth(applySyncedPreferences);
   const { audio } = useAudio(preferences);
   const sceneRef = useRef<SceneManager | null>(null);
 
   const [state, setState] = useState<NarrativeState>('MAIN_MENU');
+  const [journeyMode, setJourneyMode] = useState<CabinJourneyMode>('receive');
   const [menuExiting, setMenuExiting] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [pendingClaimAfterAuth, setPendingClaimAfterAuth] = useState(false);
   const [mutedQuick, setMutedQuick] = useState(false);
+  const [claimToast, setClaimToast] = useState<string | null>(null);
+  const [isDialogueTyping, setIsDialogueTyping] = useState(false);
 
-  // Active dialogue script & index
   const [dialogueQueue, setDialogueQueue] = useState<DialogueLine[]>([]);
   const [dialogueIdx, setDialogueIdx] = useState(0);
   const [dialoguePurpose, setDialoguePurpose] = useState<
-    'intro' | 'arrival' | 'unknown' | 'pin_prompt' | 'personalized' | 'farewell' | null
+    'intro' | 'send_intro' | 'send_farewell' | 'arrival' | 'unknown' | 'ambiguous' | 'verify' | 'personalized' | 'farewell' | null
   >(null);
 
-  // Recipient & verification state
   const [recipient, setRecipient] = useState<PublicRecipientPayload | null>(null);
+  const [activeGift, setActiveGift] = useState<SocialGift | null>(null);
+  const [cameFromMyGifts, setCameFromMyGifts] = useState(false);
   const [enteredName, setEnteredName] = useState('');
-  const [pendingPinName, setPendingPinName] = useState<string | null>(null);
+  const [verifyMeta, setVerifyMeta] = useState<{ displayName: string; isClaimed: boolean; hasPin: boolean } | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [unknownAttempts, setUnknownAttempts] = useState(0);
-  const [revisitingGift, setRevisitingGift] = useState(false);
 
-  // Check URL for private ?invite=<token> or admin ?preview=<id>
   const urlParams = new URLSearchParams(window.location.search);
   const inviteTokenRef = useRef(urlParams.get('invite') || '');
-  const previewIdRef = useRef(urlParams.get('preview') || '');
-
   const currentLine = dialogueQueue[dialogueIdx] ?? null;
 
-  // Keep Santa's expression synchronized with the active line
   useEffect(() => {
     if (currentLine?.expression) {
       sceneRef.current?.setSantaExpression(currentLine.expression);
@@ -72,65 +81,61 @@ function WrapUpExperience() {
     }
   }, [currentLine, audio]);
 
-  const handleStageReady = useCallback(
-    (manager: SceneManager) => {
-      sceneRef.current = manager;
-      if (previewIdRef.current) {
-        // Immediate preview inside cabin for admin testing
-        void verifyRecipient({ previewId: previewIdRef.current }).then((res) => {
-          if (res.found && !res.requiresPin) {
-            setRecipient(res.recipient);
-            void manager.transitionToCabinImmediate().then(() => {
-              audio.playIndoor(1200);
-              setDialogueQueue(buildPersonalizedLines(res.recipient));
+  const handleStageReady = useCallback((manager: SceneManager) => {
+    sceneRef.current = manager;
+  }, []);
+
+  const showToast = useCallback((msg: string) => {
+    setClaimToast(msg);
+    window.setTimeout(() => setClaimToast((t) => (t === msg ? null : t)), 3600);
+  }, []);
+
+  const beginArrivalSequence = useCallback(
+    (mode: CabinJourneyMode) => {
+      setState('ARRIVAL');
+      sceneRef.current?.playArrival({
+        onKnock: () => {
+          audio.duckMusic(0.12, 420);
+          audio.playSfx('door_knock');
+        },
+        onDialogueTrigger: () => {
+          setDialogueQueue([ARRIVAL_LINE]);
+          setDialogueIdx(0);
+          setDialoguePurpose('arrival');
+        },
+        onDoorOpen: () => {
+          audio.playSfx('door_open');
+          setDialogueQueue([]);
+          setDialoguePurpose(null);
+        },
+        onEnterStart: () => setState('ENTERING_CABIN'),
+        onEntered: () => {
+          audio.playIndoor(2200);
+          void sceneRef.current?.transitionToCabin().then(() => {
+            audio.playSfx('floor_creak');
+            if (mode === 'send') {
+              setDialogueQueue(SEND_GIFT_INTRO_LINES);
               setDialogueIdx(0);
-              setDialoguePurpose('personalized');
-              setState('PERSONALIZED_DIALOGUE');
-            });
-          }
-        });
-      }
+              setDialoguePurpose('send_intro');
+              setState('SEND_GIFT_INTRO');
+            } else {
+              setDialogueQueue(SANTA_INTRO_LINES);
+              setDialogueIdx(0);
+              setDialoguePurpose('intro');
+              setState('SANTA_INTRO');
+            }
+          });
+        },
+      });
     },
     [audio],
   );
 
-  const beginArrivalSequence = useCallback(() => {
-    setState('ARRIVAL');
-    sceneRef.current?.playArrival({
-      onKnock: () => {
-        audio.duckMusic(0.12, 420);
-        audio.playSfx('door_knock');
-      },
-      onDialogueTrigger: () => {
-        setDialogueQueue([ARRIVAL_LINE]);
-        setDialogueIdx(0);
-        setDialoguePurpose('arrival');
-      },
-      onDoorOpen: () => {
-        audio.playSfx('door_open');
-        setDialogueQueue([]);
-        setDialoguePurpose(null);
-      },
-      onEnterStart: () => {
-        setState('ENTERING_CABIN');
-      },
-      onEntered: () => {
-        audio.playIndoor(2200);
-        void sceneRef.current?.transitionToCabin().then(() => {
-          audio.playSfx('floor_creak');
-          setDialogueQueue(SANTA_INTRO_LINES);
-          setDialogueIdx(0);
-          setDialoguePurpose('intro');
-          setState('SANTA_INTRO');
-        });
-      },
-    });
-  }, [audio]);
-
-  const handleStart = () => {
+  const startJourney = (mode: CabinJourneyMode) => {
     audio.unlock();
     audio.playSfx('menu_select');
     audio.playOutdoor(1600);
+    setJourneyMode(mode);
     setMenuExiting(true);
 
     window.setTimeout(() => {
@@ -139,14 +144,9 @@ function WrapUpExperience() {
       sceneRef.current?.playWalk({
         skipImmediate: preferences.skipCinematics,
         onFootstep: () => audio.playSfx('footstep_snow'),
-        onComplete: beginArrivalSequence,
+        onComplete: () => beginArrivalSequence(mode),
       });
-    }, 680);
-  };
-
-  const handleSkipWalk = () => {
-    audio.playSfx('menu_hover');
-    sceneRef.current?.skipWalk(beginArrivalSequence);
+    }, 600);
   };
 
   const handleReturnToMenu = () => {
@@ -155,25 +155,37 @@ function WrapUpExperience() {
     setDialogueQueue([]);
     setDialoguePurpose(null);
     setRecipient(null);
-    setPendingPinName(null);
+    setActiveGift(null);
+    setVerifyMeta(null);
     setVerifyError(null);
     setUnknownAttempts(0);
     setEnteredName('');
-    setRevisitingGift(false);
+    setCameFromMyGifts(false);
     setState('MAIN_MENU');
   };
 
-  const proceedWithRecipient = useCallback(
-    (payload: PublicRecipientPayload) => {
-      setRecipient(payload);
-      setPendingPinName(null);
-      setVerifyError(null);
-      setDialogueQueue(buildPersonalizedLines(payload));
-      setDialogueIdx(0);
-      setDialoguePurpose('personalized');
-      setState('PERSONALIZED_DIALOGUE');
+  const proceedWithRecipient = useCallback((payload: PublicRecipientPayload) => {
+    setRecipient(payload);
+    setVerifyMeta(null);
+    setVerifyError(null);
+    setDialogueQueue(buildPersonalizedLines(payload));
+    setDialogueIdx(0);
+    setDialoguePurpose('personalized');
+    setState('PERSONALIZED_DIALOGUE');
+  }, []);
+
+  const performClaim = useCallback(
+    async (tok: string) => {
+      const res = await claimProfileWithInvite(tok);
+      if (res.ok) {
+        await refreshAuth();
+        setRecipient((prev) => (prev ? { ...prev, isClaimed: true, canClaimProfile: false } : prev));
+        showToast(`Profile claimed for ${res.displayName}! Your gifts are now synced across devices.`);
+      } else {
+        showToast(res.error ?? 'Could not claim profile.');
+      }
     },
-    [],
+    [refreshAuth, showToast],
   );
 
   const handleAdvanceDialogue = () => {
@@ -181,24 +193,25 @@ function WrapUpExperience() {
       setDialogueIdx((i) => i + 1);
       return;
     }
-
     const finished = dialoguePurpose;
     setDialogueQueue([]);
     setDialoguePurpose(null);
 
     if (finished === 'intro') {
-      // If visitor arrived via private ?invite=<token>, verify seamlessly!
       if (inviteTokenRef.current) {
         setState('RECIPIENT_VERIFICATION');
         void verifyRecipient({ inviteToken: inviteTokenRef.current }).then((res) => {
-          if (res.found && !res.requiresPin) {
+          if (res.found && !('ambiguous' in res) && !res.requiresVerification) {
             proceedWithRecipient(res.recipient);
-          } else if (res.found && res.requiresPin) {
-            setPendingPinName(res.displayName);
-            setDialogueQueue([PIN_PROMPT_LINE(res.displayName)]);
-            setDialogueIdx(0);
-            setDialoguePurpose('pin_prompt');
+          } else {
             setState('NAME_INPUT');
+          }
+        });
+      } else if (auth.authenticated) {
+        setState('RECIPIENT_VERIFICATION');
+        void verifyRecipient({ mode: 'self' }).then((res) => {
+          if (res.found && !('ambiguous' in res) && !res.requiresVerification) {
+            proceedWithRecipient(res.recipient);
           } else {
             setState('NAME_INPUT');
           }
@@ -206,17 +219,18 @@ function WrapUpExperience() {
       } else {
         setState('NAME_INPUT');
       }
-    } else if (finished === 'unknown' || finished === 'pin_prompt') {
+    } else if (finished === 'send_intro') {
+      setState('SEND_GIFT_FLOW');
+    } else if (finished === 'send_farewell') {
+      handleReturnToMenu();
+    } else if (finished === 'unknown' || finished === 'ambiguous' || finished === 'verify') {
       setState('NAME_INPUT');
     } else if (finished === 'personalized') {
       audio.playSfx('magic_chime');
-      setRevisitingGift(false);
-      setState('GIFT_REVEAL');
+      setState('GIFT_TREE');
     } else if (finished === 'farewell') {
-      audio.playOutdoor(2400);
-      void sceneRef.current?.transitionToEnding().then(() => {
-        setState('ENDING');
-      });
+      audio.playOutdoor(2200);
+      void sceneRef.current?.transitionToEnding().then(() => setState('ENDING'));
     }
   };
 
@@ -229,15 +243,25 @@ function WrapUpExperience() {
     const res = await verifyRecipient({ name });
     setVerifying(false);
 
-    if (res.found) {
-      if (res.requiresPin) {
-        setPendingPinName(res.displayName);
-        setDialogueQueue([PIN_PROMPT_LINE(res.displayName)]);
-        setDialogueIdx(0);
-        setDialoguePurpose('pin_prompt');
-        setState('NAME_INPUT');
-        return;
-      }
+    if (res.found && 'ambiguous' in res) {
+      setDialogueQueue(AMBIGUOUS_NAME_LINES);
+      setDialogueIdx(0);
+      setDialoguePurpose('ambiguous');
+      setVerifyMeta({ displayName: name, isClaimed: false, hasPin: false });
+      setState('NAME_INPUT');
+      return;
+    }
+
+    if (res.found && res.requiresVerification) {
+      setVerifyMeta({ displayName: res.displayName, isClaimed: res.isClaimed, hasPin: res.hasPin });
+      setDialogueQueue([VERIFY_IDENTITY_LINE(res.displayName, res.isClaimed)]);
+      setDialogueIdx(0);
+      setDialoguePurpose('verify');
+      setState('NAME_INPUT');
+      return;
+    }
+
+    if (res.found && !res.requiresVerification) {
       proceedWithRecipient(res.recipient);
       return;
     }
@@ -255,66 +279,127 @@ function WrapUpExperience() {
     setState('NAME_INPUT');
   };
 
-  const handlePinSubmit = async (pin: string) => {
+  const handleVerifyWithInviteCode = async (rawCode: string) => {
+    const token = rawCode.includes('invite=') ? new URLSearchParams(rawCode.split('?')[1]).get('invite') || rawCode : rawCode;
     setVerifying(true);
     setVerifyError(null);
-    const res = await verifyRecipient({
-      name: enteredName || undefined,
-      inviteToken: inviteTokenRef.current || undefined,
-      pin,
-    });
+    const res = await verifyRecipient({ inviteToken: token });
     setVerifying(false);
-
-    if (res.found && !res.requiresPin) {
+    if (res.found && !('ambiguous' in res) && !res.requiresVerification) {
+      inviteTokenRef.current = token;
       proceedWithRecipient(res.recipient);
-    } else if (res.found && res.requiresPin && res.pinError) {
-      setVerifyError("That seal didn't quite fit. Try again?");
     } else {
-      setPendingPinName(null);
-      setVerifyError('Santa could not open that parcel just now.');
+      setVerifyError("That invitation code didn't match any parcel on the shelf.");
     }
   };
 
-  const handleContinueAsGuest = (name: string) => {
-    const guest = buildGenericRecipient(name);
-    proceedWithRecipient(guest);
+  const handleVerifyWithPin = async (pin: string) => {
+    setVerifying(true);
+    setVerifyError(null);
+    const res = await verifyRecipient({ name: enteredName, pin });
+    setVerifying(false);
+    if (res.found && !('ambiguous' in res) && !res.requiresVerification) {
+      proceedWithRecipient(res.recipient);
+    } else if (res.found && !('ambiguous' in res) && res.requiresVerification && res.pinError) {
+      // Allow pasting an invite link/code inside the same input box too
+      if (pin.length > 16) {
+        await handleVerifyWithInviteCode(pin);
+        return;
+      }
+      setVerifyError("That passcode didn't unlock the parcel.");
+    } else {
+      await handleVerifyWithInviteCode(pin);
+    }
   };
 
-  const handleToggleQuickMute = () => {
-    audio.unlock();
-    const nextMuted = !mutedQuick;
-    setMutedQuick(nextMuted);
-    updatePreference('masterVolume', nextMuted ? 0 : 0.78);
+  const handleMarkOpened = (gift: SocialGift) => {
+    if (!recipient || recipient.isGenericFallback) return;
+    void markGiftOpened(gift.id, recipient.id, recipient.accessToken);
+    const openedIso = new Date().toISOString();
+    setRecipient((prev) =>
+      prev
+        ? {
+            ...prev,
+            gifts: prev.gifts.map((g) => (g.id === gift.id ? { ...g, openedAt: g.openedAt ?? openedIso, status: 'opened' } : g)),
+          }
+        : prev,
+    );
+    setActiveGift((prev) => (prev && prev.id === gift.id ? { ...prev, openedAt: prev.openedAt ?? openedIso, status: 'opened' } : prev));
   };
+
+  const showCinematicBars =
+    state === 'WALKING' ||
+    state === 'ARRIVAL' ||
+    state === 'ENTERING_CABIN' ||
+    state === 'SANTA_INTRO' ||
+    state === 'SEND_GIFT_INTRO' ||
+    state === 'PERSONALIZED_DIALOGUE';
 
   const showDialogueBox =
     currentLine !== null &&
     (state === 'ARRIVAL' ||
       state === 'SANTA_INTRO' ||
+      state === 'SEND_GIFT_INTRO' ||
       state === 'PERSONALIZED_DIALOGUE' ||
-      (state === 'NAME_INPUT' && (dialoguePurpose === 'unknown' || dialoguePurpose === 'pin_prompt')));
+      (state === 'NAME_INPUT' && (dialoguePurpose === 'unknown' || dialoguePurpose === 'ambiguous' || dialoguePurpose === 'verify')));
+
+  const showCutscenePortrait =
+    showDialogueBox &&
+    state !== 'ARRIVAL' &&
+    currentLine?.speaker === 'Santa';
 
   return (
-    <div className="wrapup-root">
+    <div className={`wrapup-root ${showCinematicBars ? 'cinematic-active' : ''}`}>
       <StageCanvas reducedMotion={preferences.reducedMotion} onReady={handleStageReady} />
       <div className="wrapup-vignette" aria-hidden="true" />
+      <div className="cinematic-bar top" aria-hidden="true" />
+      <div className="cinematic-bar bottom" aria-hidden="true" />
 
-      {/* Quiet corner controls */}
-      <button
-        type="button"
-        className="corner-sound-btn"
-        onClick={handleToggleQuickMute}
-        aria-label={mutedQuick ? 'Unmute audio' : 'Mute audio'}
-      >
-        {mutedQuick || preferences.masterVolume === 0 ? 'Sound off' : 'Sound on'}
-      </button>
+      {/* Top-right subtle pixel corner controls */}
+      <div className="corner-hud">
+        <button
+          type="button"
+          className={`corner-hud-btn ${auth.authenticated ? 'signed-in' : ''}`}
+          onClick={() => {
+            if (auth.authenticated) {
+              if (window.confirm(`Signed in as ${auth.profile?.displayName ?? auth.email}. Sign out?`)) {
+                void signOut();
+              }
+            } else {
+              setAuthModalOpen(true);
+            }
+          }}
+        >
+          {auth.authenticated ? `✦ ${auth.profile?.displayName ?? 'Signed in'}` : 'Sign in'}
+        </button>
+
+        <button
+          type="button"
+          className="corner-hud-btn"
+          onClick={() => {
+            audio.unlock();
+            const next = !mutedQuick;
+            setMutedQuick(next);
+            updatePreference('masterVolume', next ? 0 : 0.78);
+          }}
+          aria-label={mutedQuick ? 'Unmute audio' : 'Mute audio'}
+        >
+          {mutedQuick || preferences.masterVolume === 0 ? 'Sound off' : 'Sound on'}
+        </button>
+      </div>
 
       <div className="wrapup-ui-layer">
         {state === 'MAIN_MENU' && (
           <MainMenu
             exiting={menuExiting}
             hasPrivateInvite={Boolean(inviteTokenRef.current)}
-            onStart={handleStart}
+            onStart={() => startJourney('receive')}
+            onSendGift={() => startJourney('send')}
+            onMyGifts={() => {
+              audio.unlock();
+              audio.playSfx('menu_select');
+              setState('MY_GIFTS');
+            }}
             onOptions={() => {
               audio.unlock();
               audio.playSfx('menu_select');
@@ -329,13 +414,25 @@ function WrapUpExperience() {
           />
         )}
 
-        {state === 'WALKING' && <SkipCue onSkip={handleSkipWalk} />}
+        {state === 'WALKING' && (
+          <SkipCue onSkip={() => sceneRef.current?.skipWalk(() => beginArrivalSequence(journeyMode))} />
+        )}
+
+        {showCutscenePortrait && (
+          <CutsceneOverlay
+            expression={currentLine?.expression ?? 'warm'}
+            isSpeaking={isDialogueTyping}
+            reducedMotion={preferences.reducedMotion}
+          />
+        )}
 
         {showDialogueBox && currentLine && (
           <DialogueBox
             line={currentLine}
             textSpeed={preferences.textSpeed}
+            placement={state === 'ARRIVAL' ? 'outdoor-door' : 'cutscene'}
             onBlip={() => audio.playSfx('dialogue_blip')}
+            onTypingChange={setIsDialogueTyping}
             onAdvance={handleAdvanceDialogue}
             interactive={state !== 'ARRIVAL'}
             showContinueHint={state !== 'ARRIVAL'}
@@ -344,54 +441,123 @@ function WrapUpExperience() {
 
         {(state === 'NAME_INPUT' || state === 'RECIPIENT_VERIFICATION') && !showDialogueBox && (
           <NameInputOverlay
-            mode={pendingPinName ? 'pin' : 'name'}
-            pendingDisplayName={pendingPinName ?? undefined}
+            mode={verifyMeta ? 'verify' : 'name'}
+            pendingDisplayName={verifyMeta?.displayName}
+            isClaimed={verifyMeta?.isClaimed}
+            hasPin={verifyMeta?.hasPin}
             initialValue={enteredName}
             submitting={verifying}
             errorMessage={verifyError}
             unknownAttempts={unknownAttempts}
             onSubmitName={handleNameSubmit}
-            onSubmitPin={handlePinSubmit}
-            onContinueAsGuest={handleContinueAsGuest}
-            onCancelPin={() => {
-              setPendingPinName(null);
+            onSubmitInviteCode={handleVerifyWithInviteCode}
+            onSubmitPin={handleVerifyWithPin}
+            onOpenAuth={() => setAuthModalOpen(true)}
+            onContinueAsGuest={(name) => proceedWithRecipient(buildGenericRecipient(name))}
+            onBackToName={() => {
+              setVerifyMeta(null);
               setVerifyError(null);
             }}
           />
         )}
 
-        {state === 'GIFT_REVEAL' && recipient && (
-          <GiftRevealOverlay
+        {state === 'GIFT_TREE' && recipient && (
+          <GiftTreeStage
             recipient={recipient}
-            alreadyOpened={revisitingGift}
+            isAuthenticated={auth.authenticated}
+            onSelectGift={(gift) => {
+              audio.playSfx('magic_chime');
+              setCameFromMyGifts(false);
+              setActiveGift(gift);
+              setState('GIFT_REVEAL');
+            }}
+            onClaimProfile={() => {
+              if (!recipient.inviteToken) return;
+              if (auth.authenticated) {
+                void performClaim(recipient.inviteToken);
+              } else {
+                setPendingClaimAfterAuth(true);
+                setAuthModalOpen(true);
+              }
+            }}
+            onOpenSendGift={() => {
+              setDialogueQueue(SEND_GIFT_INTRO_LINES);
+              setDialogueIdx(0);
+              setDialoguePurpose('send_intro');
+              setState('SEND_GIFT_INTRO');
+            }}
+            onFinishEvening={() => {
+              setDialogueQueue(buildFarewellLines());
+              setDialogueIdx(0);
+              setDialoguePurpose('farewell');
+              setState('PERSONALIZED_DIALOGUE');
+            }}
+          />
+        )}
+
+        {state === 'GIFT_REVEAL' && activeGift && (
+          <GiftRevealOverlay
+            gift={activeGift}
+            recipientDisplayName={recipient?.displayName ?? auth.profile?.displayName ?? 'Friend'}
             reducedMotion={preferences.reducedMotion}
             onUnwrapSound={() => audio.playSfx('gift_unwrap')}
             onChimeSound={() => audio.playSfx('magic_chime')}
             onPaperSound={() => audio.playSfx('paper_rustle')}
-            onFirstOpened={() => {
-              if (!recipient.isGenericFallback) {
-                void markGiftOpened(recipient.id, recipient.accessToken);
-              }
-            }}
-            onContinueToLetter={() => {
-              setState('LETTER');
-            }}
+            onFirstOpened={() => handleMarkOpened(activeGift)}
+            onBackToTree={() => setState(cameFromMyGifts ? 'MY_GIFTS' : 'GIFT_TREE')}
+            onReadMessage={recipient && !cameFromMyGifts ? () => setState('LETTER') : undefined}
           />
         )}
 
         {state === 'LETTER' && recipient && (
           <LetterOverlay
             letter={recipient.letter}
-            onRevisitGift={() => {
-              setRevisitingGift(true);
-              setState('GIFT_REVEAL');
-            }}
+            onRevisitGift={() => setState('GIFT_TREE')}
             onContinue={() => {
               audio.playSfx('paper_rustle');
-              setDialogueQueue(buildFarewellLines(recipient));
+              setDialogueQueue(buildFarewellLines());
               setDialogueIdx(0);
               setDialoguePurpose('farewell');
               setState('PERSONALIZED_DIALOGUE');
+            }}
+          />
+        )}
+
+        {state === 'SEND_GIFT_FLOW' && (
+          <SendGiftFlow
+            isAuthenticated={auth.authenticated}
+            onRequireAuth={() => setAuthModalOpen(true)}
+            onCancel={handleReturnToMenu}
+            onComplete={() => {
+              setDialogueQueue(SEND_GIFT_FAREWELL_LINES);
+              setDialogueIdx(0);
+              setDialoguePurpose('send_farewell');
+              setState('SEND_GIFT_INTRO');
+            }}
+          />
+        )}
+
+        {state === 'MY_GIFTS' && (
+          <MyGiftsRoom
+            isAuthenticated={auth.authenticated}
+            onRequireAuth={() => setAuthModalOpen(true)}
+            onClose={handleReturnToMenu}
+            onSendGift={() => {
+              audio.playIndoor(1200);
+              void sceneRef.current?.transitionToCabinImmediate().then(() => setState('SEND_GIFT_FLOW'));
+            }}
+            onOpenGift={(gift) => {
+              setCameFromMyGifts(true);
+              setActiveGift(gift);
+              setRecipient((prev) => prev ?? {
+                id: auth.profile?.id ?? gift.recipientId,
+                displayName: auth.profile?.displayName ?? 'Friend',
+                fullName: auth.profile?.displayName ?? 'Friend',
+                santaDialogue: [],
+                gifts: [gift],
+                letter: { greeting: '', paragraphs: [], signature: '' },
+              });
+              setState('GIFT_REVEAL');
             }}
           />
         )}
@@ -401,21 +567,41 @@ function WrapUpExperience() {
             recipient={recipient}
             onRevisitGift={() => {
               audio.playIndoor(1200);
-              void sceneRef.current?.transitionToCabinImmediate().then(() => {
-                setRevisitingGift(true);
-                setState('GIFT_REVEAL');
-              });
+              void sceneRef.current?.transitionToCabinImmediate().then(() => setState('GIFT_TREE'));
             }}
             onReadLetter={() => {
               audio.playIndoor(1200);
-              void sceneRef.current?.transitionToCabinImmediate().then(() => {
-                setState('LETTER');
-              });
+              void sceneRef.current?.transitionToCabinImmediate().then(() => setState('LETTER'));
             }}
             onReturnToMenu={handleReturnToMenu}
           />
         )}
       </div>
+
+      {authModalOpen && (
+        <AuthModal
+          mode={auth.mode}
+          onClose={() => {
+            setAuthModalOpen(false);
+            setPendingClaimAfterAuth(false);
+          }}
+          onSuccess={() => {
+            setAuthModalOpen(false);
+            void refreshAuth().then(() => {
+              if (pendingClaimAfterAuth && recipient?.inviteToken) {
+                setPendingClaimAfterAuth(false);
+                void performClaim(recipient.inviteToken);
+              } else if (state === 'NAME_INPUT' && verifyMeta) {
+                void verifyRecipient({ mode: 'self' }).then((res) => {
+                  if (res.found && !('ambiguous' in res) && !res.requiresVerification) {
+                    proceedWithRecipient(res.recipient);
+                  }
+                });
+              }
+            });
+          }}
+        />
+      )}
 
       {optionsOpen && (
         <OptionsModal
@@ -428,13 +614,31 @@ function WrapUpExperience() {
       )}
 
       {creditsOpen && <CreditsModal onClose={() => setCreditsOpen(false)} />}
+
+      {claimToast && (
+        <div
+          className="pixel-frame warm"
+          style={{
+            position: 'fixed',
+            bottom: 24,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 60,
+            padding: '12px 22px',
+            fontFamily: 'var(--font-pixel)',
+            color: 'var(--warm-cabin-light)',
+          }}
+          role="status"
+        >
+          {claimToast}
+        </div>
+      )}
     </div>
   );
 }
 
 export default function App() {
-  const isAdmin = window.location.pathname.startsWith('/admin');
-  if (isAdmin) {
+  if (window.location.pathname.startsWith('/admin')) {
     return (
       <Suspense
         fallback={

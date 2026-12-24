@@ -2,12 +2,13 @@ import type { SantaExpression } from './narrative';
 
 export type GiftType =
   | 'letter'
+  | 'photo'
   | 'photo_album'
   | 'video'
   | 'audio'
+  | 'playlist'
   | 'digital_code'
   | 'external_link'
-  | 'playlist'
   | 'physical_gift'
   | 'mystery';
 
@@ -37,31 +38,63 @@ export interface PlaylistTrack {
   note?: string;
 }
 
-export interface GiftItem {
-  id: string;
-  type: GiftType;
-  title: string;
-  description: string;
-  /** Optional body text used by letter, physical_gift, or mystery reveals */
+export interface GiftAsset {
+  id?: string;
+  assetType: 'image' | 'video' | 'audio';
+  storagePath: string;
+  signedUrl?: string;
+  caption?: string;
+  displayOrder: number;
+}
+
+export interface GiftPayloadData {
   body?: string;
-  /** Single media URL for video or audio gifts */
-  mediaUrl?: string;
-  /** Photo album entries */
-  photos?: PhotoItem[];
-  /** Digital gift code or voucher */
   code?: string;
   codeInstructions?: string;
-  /** External link destination */
   externalUrl?: string;
   externalLabel?: string;
-  /** Playlist tracks */
   tracks?: PlaylistTrack[];
-  /** Mystery clue shown before reveal */
   mysteryClue?: string;
-  /** Physical gift hint / delivery note */
   deliveryNote?: string;
-  /** Optional wrapping override for individual gifts */
-  wrapping?: WrappingStyle;
+  photos?: PhotoItem[];
+  mediaUrl?: string;
+}
+
+/** Normalized social gift returned to verified recipients or senders. */
+export interface SocialGift {
+  id: string;
+  senderId: string | null;
+  senderName: string; // "A Secret Friend" when isAnonymous is true on recipient view
+  recipientId: string;
+  recipientDisplayName?: string;
+  title: string;
+  description: string;
+  message: string;
+  giftType: GiftType;
+  payload: GiftPayloadData;
+  assets: GiftAsset[];
+  wrapping: WrappingStyle;
+  isAnonymous: boolean;
+  hasPin?: boolean;
+  status: 'draft' | 'wrapped' | 'delivered' | 'opened';
+  deliveryDate: string | null;
+  isLockedByDate?: boolean;
+  createdAt: string;
+  openedAt: string | null;
+  /** Optional shareable invite token (visible only to sender/admin) */
+  inviteToken?: string;
+}
+
+export interface Profile {
+  id: string;
+  authUserId: string | null;
+  username: string | null;
+  displayName: string;
+  avatarUrl: string | null;
+  isAdmin: boolean;
+  aliases: string[];
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ChristmasLetter {
@@ -72,45 +105,19 @@ export interface ChristmasLetter {
   dateLabel?: string;
 }
 
-/** Public recipient payload sent to the visitor ONLY after server-side lookup/PIN verification. */
+/** Legacy-friendly payload bundled around a verified recipient profile + all their gifts. */
 export interface PublicRecipientPayload {
   id: string;
   displayName: string;
   fullName: string;
   isGenericFallback?: boolean;
-  /** Signed session token used to authorize mark-opened and leave-message calls */
+  isClaimed?: boolean;
+  canClaimProfile?: boolean;
   accessToken?: string;
+  inviteToken?: string;
   santaDialogue: PersonalizedDialogueLine[];
-  farewellDialogue?: PersonalizedDialogueLine[];
-  wrapping: WrappingStyle;
-  gifts: GiftItem[];
+  gifts: SocialGift[];
   letter: ChristmasLetter;
-  giftOpened: boolean;
-  openedAt: string | null;
-}
-
-/** Full admin record (never exposed to visitors or unauthenticated clients). */
-export interface RecipientRecord {
-  id: string;
-  fullName: string;
-  displayName: string;
-  nicknames: string[];
-  santaDialogue: PersonalizedDialogueLine[];
-  farewellDialogue?: PersonalizedDialogueLine[];
-  giftTitle: string;
-  giftDescription: string;
-  wrapping: WrappingStyle;
-  gifts: GiftItem[];
-  letter: ChristmasLetter;
-  /** Optional plaintext PIN only when admin sets/updates it; stored hashed on server */
-  pin?: string;
-  hasPin?: boolean;
-  /** Private link token for /?invite=<token> */
-  inviteToken: string;
-  giftOpened: boolean;
-  openedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface RecipientMessage {
@@ -123,5 +130,39 @@ export interface RecipientMessage {
 
 export type VerifyRecipientResponse =
   | { found: false; rateLimited?: boolean; message?: string }
-  | { found: true; requiresPin: true; displayName: string; pinError?: boolean }
-  | { found: true; requiresPin: false; recipient: PublicRecipientPayload };
+  | { found: true; ambiguous: true; message: string }
+  | { found: true; requiresVerification: true; displayName: string; isClaimed: boolean; hasPin: boolean; pinError?: boolean }
+  | { found: true; requiresVerification: false; recipient: PublicRecipientPayload };
+
+export interface AdminProfileSummary extends Profile {
+  giftCount: number;
+  openedCount: number;
+  personalizedDialogue: PersonalizedDialogueLine[];
+  gifts: SocialGift[];
+  claimLinkToken?: string | null;
+}
+
+export interface SendGiftDraft {
+  recipientMode: 'existing' | 'new';
+  recipientProfileId?: string;
+  recipientDisplayName: string;
+  recipientAliases: string[];
+  giftType: GiftType;
+  title: string;
+  description: string;
+  message: string;
+  payload: GiftPayloadData;
+  assets: GiftAsset[];
+  wrapping: WrappingStyle;
+  isAnonymous: boolean;
+  deliveryDate: string;
+  pin: string;
+}
+
+export interface AuthSessionState {
+  loading: boolean;
+  mode: 'supabase' | 'local';
+  authenticated: boolean;
+  email: string | null;
+  profile: Profile | null;
+}

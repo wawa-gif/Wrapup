@@ -1,8 +1,8 @@
-# WrapUp — An Interactive Christmas Experience
+# WrapUp — A Pixel-Art Christmas Narrative & Social Gifting Experience
 
 *Something special is waiting for you.*
 
-**WrapUp** is a handcrafted, atmospheric 2D Christmas narrative web game where visitors walk through a snowy moonlit landscape, knock on Santa's cabin door, sit beside the fireplace for a storybook conversation, and unwrap personalized gifts and letters prepared just for them.
+**WrapUp** is an atmospheric, *Until Then*-inspired 2D pixel-art Christmas narrative game and social gifting platform. Santa's cabin is the warm meeting point connecting everyone: visitors walk through the snow, knock on the door, receive personalized gifts from multiple people, claim their profile to sync across devices, or leave wrapped presents with Santa for someone they care about.
 
 ---
 
@@ -10,68 +10,35 @@
 
 ```bash
 npm install
-npm run generate:audio   # Generates all 16 original WAV music/ambience/SFX files
+npm run generate:audio   # Generates 16 original WAV music/ambience/SFX files
 npm run dev
 ```
 
 Visit:
-- **Player experience:** `http://localhost:5173/`
-- **Santa's Workshop (Admin):** `http://localhost:5173/admin`
+- **Player experience:** `http://localhost:5173/` (`Start`, `Send a Gift`, `My Gifts`, `Options`, `Credits`)
+- **Santa's Workshop (Admin):** `http://localhost:5173/admin` (default local passcode: `northpole`, override with `WRAPUP_LOCAL_ADMIN_PASSWORD` in `.env.local`)
 
-### Demo Recipients (Local Dev Mode Only)
+## Initial Registered Recipient Profiles
 
-Without Supabase credentials configured, the Vite dev server runs an isolated local backend (`server/localApiPlugin.ts` backed by `.wrapup-local-data.json`, git-ignored). These demo records are **never** bundled into client JavaScript:
+Only identities and aliases are seeded — **zero gifts or personal messages are hardcoded**. Configure gifts, custom Santa dialogue, and private claim links inside `/admin` or via **Send a Gift**:
 
-| Name / Alias | Access | Gift Types Showcased |
-| --- | --- | --- |
-| `Clara`, `Clara Winter`, `Clare`, `Little Star` | Name only or `/?invite=clara-winter-2026` | Letter, Music Playlist, Photo Album |
-| `Leo`, `Leo Carter`, `Lee` | Name + PIN **`1225`** or `/?invite=leo-midnight-2026` | Mystery Gift, Digital Gift Code |
-| `Maya`, `Maya Lin`, `May` | Name only or `/?invite=maya-hearth-2026` | Physical Gift Announcement, External Link |
+| Recipient | Accepted Names & Aliases (case-insensitive) |
+| --- | --- |
+| **Chelsea** | `Chelsea`, `Che`, `Chloe`, `Chels` |
+| **Raeka** | `Raeka`, `vyrae`, `Rika` |
+| **Paul** | `Paul`, `Pao`, `Siopao` |
+| **Ram** | `Ram`, `Miguel`, `Liwanag` |
 
-- **Default local `/admin` passcode:** `northpole` (override via `WRAPUP_LOCAL_ADMIN_PASSWORD` in `.env.local`).
-- **Unknown visitors:** Santa gently responds that he couldn't find their name, lets them retry, and eventually offers a warm generic Christmas keepsake.
+## Security & Cross-Device Identity
 
----
-
-## Architecture & Project Structure
-
-```text
-src/
-  admin/        Santa's Workshop (/admin) — lazy-loaded & isolated from player bundle
-  animations/   Hand-painted PixiJS offscreen gouache textures & GSAP transitions
-  components/   Storybook UI overlays (MainMenu, DialogueBox, NameInput, GiftReveal, Letter, Ending, Options, Credits)
-  hooks/        usePreferences, useAudio, useTypewriter
-  scenes/       OutdoorScene, CabinInteriorScene, SceneManager
-  services/     supabaseClient, recipientApi
-  styles/       tokens.css, storybook.css, admin.css
-  systems/      narrativeMachine, audioManager, particleSystem, preferences
-  types/        narrative.ts, recipient.ts
-
-api/            Vercel serverless functions (/api/verify-recipient, /api/mark-opened, /api/leave-message)
-server/         Vite local dev API middleware (never bundled into dist/)
-supabase/       schema.sql (tables, strict RLS policies, gift-media storage bucket)
-scripts/        generate-audio.mjs (original PCM WAV synthesizer)
-public/assets/  Audio files + ASSET_MANIFEST.md for replacing artwork/audio
-```
-
----
+- **Normalized PostgreSQL schema** in [`supabase/migrations/001_wrapup_social_schema.sql`](./supabase/migrations/001_wrapup_social_schema.sql) and [`supabase/migrations/002_seed_initial_recipients.sql`](./supabase/migrations/002_seed_initial_recipients.sql).
+- **Private storage** (`gift-media` bucket, `public = false`) served via short-lived signed URLs.
+- **No name-guessing leaks:** entering a matching name or alias alone never exposes private gifts, sender names, or messages. Visitors verify via Supabase Auth (magic link/OTP/Google) or a secure private invitation link.
+- **Profile claiming:** recipients arriving via a `profile_claim` or gift invite can claim an unclaimed profile once and keep all aliases & gifts synced across phone and laptop.
+- **Anonymous senders:** gifts marked anonymous display as *"A Secret Friend"* on recipient views while remaining visible to the sender in **My Gifts**.
 
 ## Production Deployment
 
-See [DEPLOYMENT.md](./DEPLOYMENT.md) for setting up Supabase (`supabase/schema.sql`), Row Level Security, storage buckets, and Vercel environment variables.
-
----
-
-## Commands
-
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start Vite dev server with local API middleware |
-| `npm run build` | Type-check (`tsc --noEmit`) and build production bundle to `dist/` |
-| `npm run typecheck` | Run strict TypeScript check |
-| `npm run generate:audio` | Regenerate all 16 original WAV audio files |
-| `npm run preview` | Preview built `dist/` bundle locally |
-
----
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for Supabase migrations, Auth setup, and Vercel environment variables.
 
 *Wrapped with love.*

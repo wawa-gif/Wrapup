@@ -1,43 +1,29 @@
-# Deploying WrapUp to Supabase & Vercel
+# Deploying WrapUp (Social Gifting Edition) to Supabase & Vercel
 
-## 1. Create a Supabase Project
+## 1. Run Ordered Database Migrations
 
-1. Sign in to [Supabase](https://supabase.com/) and create a new project.
-2. Open the **SQL Editor** and run the contents of [`supabase/schema.sql`](./supabase/schema.sql). This creates:
-   - `public.recipients` (with strict RLS — anonymous visitors cannot `SELECT`).
-   - `public.recipient_messages` (notes left at the end of the experience).
-   - `public.lookup_attempts` (sliding-window rate limiting).
-   - `gift-media` public storage bucket for uploaded images, videos, and audio.
-3. Under **Authentication → Users**, create your owner account (email + password) to sign in at `/admin`.
+In your Supabase project's **SQL Editor**, run in order:
+1. [`supabase/migrations/001_wrapup_social_schema.sql`](./supabase/migrations/001_wrapup_social_schema.sql) — creates `profiles`, `profile_aliases`, `gifts`, `gift_assets`, `gift_invitations`, `user_preferences`, `personalized_dialogue`, `lookup_attempts`, `recipient_messages`, strict RLS policies, and the **private** `gift-media` storage bucket.
+2. [`supabase/migrations/002_seed_initial_recipients.sql`](./supabase/migrations/002_seed_initial_recipients.sql) — idempotently seeds **Chelsea**, **Raeka**, **Paul**, and **Ram** with their exact aliases (and zero hardcoded gifts).
 
-## 2. Configure Vercel Environment Variables
+## 2. Configure Supabase Auth
 
-Import this repository into [Vercel](https://vercel.com/) (framework preset: **Vite**). `vercel.json` is preconfigured for SPA routing and `/api/*` serverless functions.
+1. Enable **Email** (Magic Link / One-Time Password) in **Authentication → Providers**.
+2. Optionally enable **Google** OAuth and add your Vercel domain as an authorized redirect URL.
+3. Create your owner user account and set `is_admin = true` on its matching `public.profiles` row so you can sign in to `/admin`.
 
-Add these environment variables in Vercel Project Settings:
+## 3. Configure Vercel Environment Variables
 
 | Variable | Exposure | Purpose |
 | --- | --- | --- |
-| `VITE_SUPABASE_URL` | Browser (safe) | Your Supabase project URL |
-| `VITE_SUPABASE_ANON_KEY` | Browser (safe) | Your Supabase anon key (RLS blocks anon reads on private tables) |
-| `SUPABASE_URL` | Server only | Same Supabase project URL (used by `api/*.ts`) |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Server secret** | Used exclusively by Vercel API routes (`api/*.ts`) to verify recipients, check PIN hashes, record gift opens, and save notes |
-| `WRAPUP_SESSION_SECRET` | **Server secret** | Long random string for HMAC session tokens and salted PIN hashing |
+| `VITE_SUPABASE_URL` | Browser (safe) | Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | Browser (safe) | Supabase anon key (RLS blocks anon reads on all private tables) |
+| `SUPABASE_URL` | Server only | Same Supabase project URL for `api/*.ts` |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Server secret** | Used exclusively by Vercel API routes (`api/*.ts`) |
+| `WRAPUP_SESSION_SECRET` | **Server secret** | Long random secret for HMAC tokens & salted PIN hashing |
 
 > Never prefix `SUPABASE_SERVICE_ROLE_KEY` or `WRAPUP_SESSION_SECRET` with `VITE_`.
 
-## 3. Setting Optional PINs in Production (Supabase)
+## 4. Private Media Storage
 
-In Supabase mode, PIN verification checks `recipients.pin_hash` on the server via `api/_lib/normalize.ts` (`sha256("${WRAPUP_SESSION_SECRET}:${pin}")`). Never store plaintext PINs in the database.
-
-## 4. Customizing Art & Audio
-
-See [`public/assets/ASSET_MANIFEST.md`](./public/assets/ASSET_MANIFEST.md) for replacing any procedural hand-painted PixiJS layer or synthesized WAV audio file in place.
-
-## 5. Pre-Launch Checklist
-
-- [ ] Run `npm run build` locally with zero TypeScript or bundler errors.
-- [ ] Verify `/admin` requires authentication in production.
-- [ ] Confirm `anon` key cannot query `recipients` directly in Supabase.
-- [ ] Test a recognized recipient, a PIN-protected recipient, a private `?invite=` link, and an unrecognized visitor name.
-- [ ] Test mobile portrait layout and reduced-motion preference.
+`gift-media` is private (`public = false`). Assets are uploaded via `/api/upload-asset` (MIME & size validated) and delivered via short-lived signed URLs from `/api/gifts` and `/api/verify-recipient`.

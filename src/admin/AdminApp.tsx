@@ -1,44 +1,37 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   adminCheckSession,
+  adminDeleteGift,
   adminDeleteMessage,
-  adminDeleteRecipient,
-  adminListMessages,
-  adminListRecipients,
-  adminSaveRecipient,
+  adminFetchOverview,
+  adminGenerateClaimLink,
+  adminSaveGift,
+  adminSaveProfile,
   adminSignOut,
 } from '../services/recipientApi';
-import type { RecipientMessage, RecipientRecord } from '../types/recipient';
+import type { AdminProfileSummary, RecipientMessage, SocialGift } from '../types/recipient';
 import '../styles/admin.css';
 import { AdminLogin } from './AdminLogin';
 import { MessagesInbox } from './MessagesInbox';
 import { RecipientEditor } from './RecipientEditor';
 
-function makeEmptyRecipient(): RecipientRecord {
+function makeEmptyProfile(): AdminProfileSummary {
   const now = new Date().toISOString();
   return {
     id: '',
-    fullName: '',
+    authUserId: null,
+    username: '',
     displayName: '',
-    nicknames: [],
-    santaDialogue: [
-      { text: 'Ah, [Name]!', expression: 'delighted' },
-      { text: 'Of course! I remember seeing your name on my list.', expression: 'checking_list' },
-      { text: 'Someone wanted to make sure you received something special this Christmas.', expression: 'fond' },
+    avatarUrl: null,
+    isAdmin: false,
+    aliases: [],
+    giftCount: 0,
+    openedCount: 0,
+    personalizedDialogue: [
+      { text: 'Ah, [Name]! I remember you.', expression: 'delighted' },
+      { text: 'Someone left a special parcel here with your name on it.', expression: 'fond' },
     ],
-    giftTitle: '',
-    giftDescription: '',
-    wrapping: { paperColor: '#7F312C', ribbonColor: '#E8BA7C', tagColor: '#F0EBDF', pattern: 'stars' },
     gifts: [],
-    letter: {
-      dateLabel: 'Christmas Eve, 2026',
-      greeting: 'Dear friend,',
-      paragraphs: ['Write your heartfelt Christmas letter here.'],
-      signature: 'Wrapped with love,',
-    },
-    inviteToken: Math.random().toString(36).slice(2, 12),
-    giftOpened: false,
-    openedAt: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -48,8 +41,8 @@ export default function AdminApp() {
   const [checking, setChecking] = useState(true);
   const [authed, setAuthed] = useState(false);
   const [mode, setMode] = useState<'supabase' | 'local'>('local');
-  const [tab, setTab] = useState<'recipients' | 'messages'>('recipients');
-  const [recipients, setRecipients] = useState<RecipientRecord[]>([]);
+  const [tab, setTab] = useState<'profiles' | 'messages'>('profiles');
+  const [profiles, setProfiles] = useState<AdminProfileSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creatingNew, setCreatingNew] = useState(false);
   const [messages, setMessages] = useState<RecipientMessage[]>([]);
@@ -57,19 +50,19 @@ export default function AdminApp() {
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
-    window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 2800);
+    window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 3000);
   }, []);
 
   const loadData = useCallback(async () => {
     try {
-      const [recs, msgs] = await Promise.all([adminListRecipients(), adminListMessages()]);
-      setRecipients(recs);
-      setMessages(msgs);
-      if (recs.length > 0) {
-        setSelectedId((prev) => prev ?? recs[0].id);
+      const overview = await adminFetchOverview();
+      setProfiles(overview.profiles);
+      setMessages(overview.messages);
+      if (overview.profiles.length > 0) {
+        setSelectedId((prev) => prev ?? overview.profiles[0].id);
       }
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Failed to load workshop data');
+      notify(e instanceof Error ? e.message : 'Failed to load workshop data.');
     }
   }, [notify]);
 
@@ -82,24 +75,41 @@ export default function AdminApp() {
     });
   }, [loadData]);
 
-  const handleSave = async (draft: Partial<RecipientRecord> & { clearPin?: boolean }) => {
-    const saved = await adminSaveRecipient(draft);
+  const handleSaveProfile = async (payload: Parameters<typeof adminSaveProfile>[0]) => {
+    const id = await adminSaveProfile(payload);
     await loadData();
     setCreatingNew(false);
-    setSelectedId(saved.id);
+    setSelectedId(id);
+    notify('Profile & aliases saved.');
   };
 
-  const handleDelete = async (id: string) => {
-    await adminDeleteRecipient(id);
-    setSelectedId(null);
+  const handleSaveGift = async (payload: Parameters<typeof adminSaveGift>[0]): Promise<SocialGift> => {
+    const gift = await adminSaveGift(payload);
     await loadData();
-    notify('Recipient removed.');
+    notify('Gift saved under the tree.');
+    return gift;
+  };
+
+  const handleDeleteGift = async (giftId: string) => {
+    await adminDeleteGift(giftId);
+    await loadData();
+    notify('Gift removed.');
+  };
+
+  const handleGenerateClaim = async (profileId: string) => {
+    const tok = await adminGenerateClaimLink(profileId);
+    const url = `${window.location.origin}/?invite=${encodeURIComponent(tok)}`;
+    navigator.clipboard?.writeText(url).catch(() => undefined);
+    await loadData();
+    notify(`Private claim link copied: ${url}`);
   };
 
   if (checking) {
     return (
       <div className="admin-login-wrap">
-        <p style={{ color: '#e8ba7c', fontFamily: 'var(--font-hand)', fontSize: '2rem' }}>Unlocking workshop...</p>
+        <p style={{ color: '#e8ba7c', fontFamily: 'var(--font-pixel)', fontSize: '1.35rem' }}>
+          Unlocking Santa&apos;s Workshop...
+        </p>
       </div>
     );
   }
@@ -116,9 +126,9 @@ export default function AdminApp() {
     );
   }
 
-  const activeRecipient = creatingNew
-    ? makeEmptyRecipient()
-    : recipients.find((r) => r.id === selectedId) ?? null;
+  const activeProfile = creatingNew
+    ? makeEmptyProfile()
+    : profiles.find((p) => p.id === selectedId) ?? null;
 
   return (
     <div className="admin-shell">
@@ -131,10 +141,10 @@ export default function AdminApp() {
         <nav className="admin-tabs" aria-label="Workshop navigation">
           <button
             type="button"
-            className={`admin-btn ${tab === 'recipients' ? 'gold' : ''}`}
-            onClick={() => setTab('recipients')}
+            className={`admin-btn ${tab === 'profiles' ? 'gold' : ''}`}
+            onClick={() => setTab('profiles')}
           >
-            Recipients ({recipients.length})
+            Profiles ({profiles.length})
           </button>
           <button
             type="button"
@@ -162,30 +172,32 @@ export default function AdminApp() {
             type="button"
             className="admin-btn primary"
             onClick={() => {
-              setTab('recipients');
+              setTab('profiles');
               setCreatingNew(true);
               setSelectedId(null);
             }}
           >
-            + Add recipient
+            + Add profile
           </button>
 
-          {recipients.map((r) => (
+          {profiles.map((p) => (
             <button
-              key={r.id}
+              key={p.id}
               type="button"
-              className={`admin-recipient-item ${!creatingNew && selectedId === r.id ? 'active' : ''}`}
+              className={`admin-recipient-item ${!creatingNew && selectedId === p.id ? 'active' : ''}`}
               onClick={() => {
-                setTab('recipients');
+                setTab('profiles');
                 setCreatingNew(false);
-                setSelectedId(r.id);
+                setSelectedId(p.id);
               }}
             >
-              <strong style={{ fontSize: '0.98rem' }}>{r.displayName || r.fullName}</strong>
+              <strong style={{ fontSize: '0.98rem' }}>{p.displayName}</strong>
               <div className="admin-recipient-meta">
-                <span>{r.gifts.length} parcel{r.gifts.length === 1 ? '' : 's'}</span>
-                <span className={`status-pill ${r.giftOpened ? 'opened' : 'waiting'}`}>
-                  {r.giftOpened ? 'Opened' : 'Waiting'}
+                <span>
+                  {p.giftCount} gift{p.giftCount === 1 ? '' : 's'}
+                </span>
+                <span className={`status-pill ${p.authUserId ? 'opened' : 'waiting'}`}>
+                  {p.authUserId ? 'Claimed' : 'Unclaimed'}
                 </span>
               </div>
             </button>
@@ -198,17 +210,20 @@ export default function AdminApp() {
               messages={messages}
               onDelete={(id) => void adminDeleteMessage(id).then(() => loadData())}
             />
-          ) : activeRecipient ? (
+          ) : activeProfile ? (
             <RecipientEditor
-              recipient={activeRecipient}
-              mode={mode}
-              onSave={handleSave}
-              onDelete={handleDelete}
+              profile={activeProfile}
+              onSaveProfile={handleSaveProfile}
+              onSaveGift={handleSaveGift}
+              onDeleteGift={handleDeleteGift}
+              onGenerateClaim={handleGenerateClaim}
               onNotify={notify}
             />
           ) : (
             <div className="admin-card">
-              <p className="admin-inline-note">Select a recipient on the left or add a new one to prepare a gift.</p>
+              <p className="admin-inline-note">
+                Select a recipient profile (Chelsea, Raeka, Paul, Ram...) to configure aliases, custom Santa dialogue, claim invitations, and gifts.
+              </p>
             </div>
           )}
         </main>

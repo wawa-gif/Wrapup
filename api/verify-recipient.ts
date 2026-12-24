@@ -1,31 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { normalizeName, signRecipientToken, verifyPinHash } from './_lib/normalize.js';
+import { hydrateSocialGift, resolveAuthenticatedCaller } from './_lib/auth.js';
+import { hashInviteToken, normalizeName, signRecipientToken, verifyPinHash } from './_lib/normalize.js';
 import { getClientIpKey, getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 
-const RATE_LIMIT_MAX = 18;
+const RATE_LIMIT_MAX = 24;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-
-function toPublicPayload(row: Record<string, unknown>) {
-  const id = String(row.id);
-  return {
-    id,
-    displayName: String(row.display_name ?? ''),
-    fullName: String(row.full_name ?? ''),
-    accessToken: signRecipientToken(id),
-    santaDialogue: Array.isArray(row.santa_dialogue) ? row.santa_dialogue : [],
-    farewellDialogue: Array.isArray(row.farewell_dialogue) ? row.farewell_dialogue : [],
-    wrapping: row.wrapping ?? {
-      paperColor: '#7E2E2B',
-      ribbonColor: '#E8BA7C',
-      tagColor: '#F0EBDF',
-      pattern: 'stars',
-    },
-    gifts: Array.isArray(row.gifts) ? row.gifts : [],
-    letter: row.letter ?? { greeting: '', paragraphs: [], signature: '' },
-    giftOpened: Boolean(row.gift_opened),
-    openedAt: row.opened_at ? String(row.opened_at) : null,
-  };
-}
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -34,10 +13,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const supabase = getSupabaseAdmin();
   if (!supabase) {
-    return res.status(503).json({ found: false, message: 'Recipient vault is not configured yet.' });
+    return res.status(503).json({ found: false, message: 'Recipient ledger is not configured yet.' });
   }
 
-  // Sliding-window rate limiting stored in Supabase
+  // Sliding-window rate limit
   const clientKey = getClientIpKey(req.headers);
   const since = new Date(Date.now() - RATE_LIMIT_WINDOW_MS).toISOString();
   const { count } = await supabase
@@ -50,67 +29,161 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(429).json({
       found: false,
       rateLimited: true,
-      message: 'Santa needs a quiet moment before checking the list again.',
+      message: 'Santa needs a quiet moment before checking the ledger again.',
     });
   }
-
   await supabase.from('lookup_attempts').insert({ client_key: clientKey });
 
   const body = (req.body ?? {}) as {
+    mode?: 'self' | 'name' | 'invite';
     name?: string;
     pin?: string;
     inviteToken?: string;
   };
 
-  let row: Record<string, unknown> | null = null;
+  const caller = await resolveAuthenticatedCaller(req, supabase);
+  let targetProfile: Record<string, unknown> | null = null;
+  let inviteTokenForClaim: string | undefined;
+  let authorizedByInvite = false;
 
-  if (body.inviteToken && typeof body.inviteToken === 'string') {
-    const { data } = await supabase
-      .from('recipients')
-      .select('*')
-      .eq('invite_token', body.inviteToken.trim())
-      .maybeSingle();
-    row = data as Record<string, unknown> | null;
-  } else if (body.name && typeof body.name === 'string') {
-    const norm = normalizeName(body.name);
-    if (!norm) {
-      return res.status(200).json({ found: false });
-    }
-    const { data } = await supabase
-      .from('recipients')
-      .select('*')
-      .contains('normalized_aliases', [norm])
-      .limit(1)
-      .maybeSingle();
-    row = data as Record<string, unknown> | null;
+  // --- Path A: Signed-in user visiting their own shelf ---
+  if (body.mode === 'self' && caller) {
+    targetProfile = caller.profile;
   }
 
-  if (!row) {
+  // --- Path B: Secure private invitation link ---
+  else if (body.inviteToken && typeof body.inviteToken === 'string') {
+    const tokenHash = hashInviteToken(body.inviteToken);
+    const { data: invite } = await supabase
+      .from('gift_invitations')
+      .select('*')
+      .eq('token_hash', tokenHash)
+      .maybeSingle();
+
+    if (!invite) return res.status(200).json({ found: false });
+    if (invite.expires_at && new Date(String(invite.expires_at)).getTime() < Date.now()) {
+      return res.status(200).json({ found: false, message: 'This invitation link has expired.' });
+    }
+
+    const { data: prof } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', String(invite.recipient_id))
+      .maybeSingle();
+    if (!prof) return res.status(200).json({ found: false });
+
+    targetProfile = prof as Record<string, unknown>;
+    authorizedByInvite = true;
+    inviteTokenForClaim = body.inviteToken;
+  }
+
+  // --- Path C: Name / alias recognition (NEVER leaks private gifts on name guess alone!) ---
+  else if (body.name && typeof body.name === 'string') {
+    const norm = normalizeName(body.name);
+    if (!norm) return res.status(200).json({ found: false });
+
+    const { data: aliasRows } = await supabase
+      .from('profile_aliases')
+      .select('profile_id')
+      .eq('normalized_alias', norm);
+
+    const uniqueIds = Array.from(new Set((aliasRows ?? []).map((a) => String(a.profile_id))));
+    if (uniqueIds.length === 0) {
+      return res.status(200).json({ found: false });
+    }
+    if (uniqueIds.length > 1) {
+      return res.status(200).json({
+        found: true,
+        ambiguous: true,
+        message: 'Multiple people share that name. Please sign in or use your private invitation link.',
+      });
+    }
+
+    const { data: prof } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', uniqueIds[0])
+      .maybeSingle();
+    if (!prof) return res.status(200).json({ found: false });
+
+    const isOwnerOfProfile = Boolean(caller && String(caller.profile.id) === String(prof.id));
+    if (!isOwnerOfProfile) {
+      // Name matches — check if user provided a gift PIN to unlock PIN-protected gifts only?
+      // Security rule: never grant access to another person's gifts solely by entering a name!
+      const { data: pinGift } = await supabase
+        .from('gifts')
+        .select('id, pin_hash')
+        .eq('recipient_id', String(prof.id))
+        .not('pin_hash', 'is', null)
+        .limit(1)
+        .maybeSingle();
+
+      if (body.pin && pinGift?.pin_hash && verifyPinHash(body.pin, String(pinGift.pin_hash)) && !prof.auth_user_id) {
+        targetProfile = prof as Record<string, unknown>;
+      } else {
+        return res.status(200).json({
+          found: true,
+          requiresVerification: true,
+          displayName: String(prof.display_name ?? ''),
+          isClaimed: Boolean(prof.auth_user_id),
+          hasPin: Boolean(pinGift),
+          pinError: Boolean(body.pin),
+        });
+      }
+    } else {
+      targetProfile = prof as Record<string, unknown>;
+    }
+  }
+
+  if (!targetProfile) {
     return res.status(200).json({ found: false });
   }
 
-  const pinHash = row.pin_hash ? String(row.pin_hash) : null;
-  if (pinHash) {
-    if (!body.pin) {
-      return res.status(200).json({
-        found: true,
-        requiresPin: true,
-        displayName: String(row.display_name ?? ''),
-      });
-    }
-    if (!verifyPinHash(String(body.pin), pinHash)) {
-      return res.status(200).json({
-        found: true,
-        requiresPin: true,
-        displayName: String(row.display_name ?? ''),
-        pinError: true,
-      });
-    }
+  const profileId = String(targetProfile.id);
+  const [{ data: giftRows }, { data: diagRows }] = await Promise.all([
+    supabase
+      .from('gifts')
+      .select('*')
+      .eq('recipient_id', profileId)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('personalized_dialogue')
+      .select('*')
+      .eq('recipient_id', profileId)
+      .order('sequence_order', { ascending: true }),
+  ]);
+
+  const gifts = [];
+  for (const row of (giftRows ?? []) as Array<Record<string, unknown>>) {
+    gifts.push(await hydrateSocialGift(supabase, row, { viewerRole: 'recipient' }));
   }
 
+  const displayName = String(targetProfile.display_name ?? '');
   return res.status(200).json({
     found: true,
-    requiresPin: false,
-    recipient: toPublicPayload(row),
+    requiresVerification: false,
+    recipient: {
+      id: profileId,
+      displayName,
+      fullName: displayName,
+      isClaimed: Boolean(targetProfile.auth_user_id),
+      canClaimProfile: authorizedByInvite && !targetProfile.auth_user_id,
+      accessToken: signRecipientToken(profileId, authorizedByInvite ? 'invite' : 'auth'),
+      inviteToken: inviteTokenForClaim,
+      santaDialogue: (diagRows ?? []).map((d) => ({
+        text: String(d.dialogue_text ?? ''),
+        expression: String(d.expression ?? 'warm'),
+      })),
+      gifts,
+      letter: {
+        dateLabel: 'Christmas Eve',
+        greeting: `Dear ${displayName},`,
+        paragraphs:
+          gifts.length > 0
+            ? gifts.filter((g) => g.message).map((g) => g.message)
+            : ['Thank you for visiting Santa’s cabin tonight.'],
+        signature: 'Wrapped with love.',
+      },
+    },
   });
 }

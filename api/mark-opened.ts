@@ -1,36 +1,38 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { resolveAuthenticatedCaller } from './_lib/auth.js';
 import { verifyRecipientToken } from './_lib/normalize.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const supabase = getSupabaseAdmin();
-  if (!supabase) {
-    return res.status(200).json({ ok: false });
-  }
+  if (!supabase) return res.status(200).json({ ok: false });
 
-  const { recipientId, accessToken } = (req.body ?? {}) as {
+  const { giftId, recipientId, accessToken } = (req.body ?? {}) as {
+    giftId?: string;
     recipientId?: string;
     accessToken?: string;
   };
 
-  const verifiedId = verifyRecipientToken(accessToken, recipientId ?? null);
-  if (!verifiedId) {
-    return res.status(403).json({ error: 'Invalid session token' });
+  if (!giftId) return res.status(400).json({ error: 'Missing giftId' });
+
+  // Authorize either via signed recipient/invite token OR authenticated owner of the recipient profile
+  let authorizedProfileId = verifyRecipientToken(accessToken, recipientId ?? null);
+  if (!authorizedProfileId) {
+    const caller = await resolveAuthenticatedCaller(req, supabase);
+    if (caller) authorizedProfileId = String(caller.profile.id);
+  }
+  if (!authorizedProfileId) return res.status(403).json({ error: 'Invalid session token' });
+
+  const { data: gift } = await supabase.from('gifts').select('id, recipient_id, opened_at').eq('id', giftId).maybeSingle();
+  if (!gift || String(gift.recipient_id) !== authorizedProfileId) {
+    return res.status(403).json({ error: 'Forbidden' });
   }
 
-  const now = new Date().toISOString();
-  const { error } = await supabase
-    .from('recipients')
-    .update({ gift_opened: true, opened_at: now })
-    .eq('id', verifiedId)
-    .is('opened_at', null);
-
-  if (error) {
-    return res.status(500).json({ error: 'Could not record gift opening' });
+  const now = gift.opened_at ? String(gift.opened_at) : new Date().toISOString();
+  if (!gift.opened_at) {
+    await supabase.from('gifts').update({ status: 'opened', opened_at: now }).eq('id', giftId);
   }
 
   return res.status(200).json({ ok: true, openedAt: now });

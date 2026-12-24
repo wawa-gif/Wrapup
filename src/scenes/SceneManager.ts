@@ -1,5 +1,5 @@
 import { Application, Graphics } from 'pixi.js';
-import { STAGE_H, STAGE_W } from '../animations/painterlyTextures';
+import { PIXEL_H, PIXEL_W } from '../animations/pixelArtTextures';
 import { crossfadeScenes } from '../animations/transitions';
 import type { SantaExpression } from '../types/narrative';
 import { CabinInteriorScene } from './CabinInteriorScene';
@@ -20,7 +20,8 @@ export class SceneManager {
       width: host.clientWidth || window.innerWidth,
       height: host.clientHeight || window.innerHeight,
       backgroundColor: 0x101522,
-      antialias: true,
+      antialias: false,
+      roundPixels: true,
       resolution: Math.min(window.devicePixelRatio || 1, 2),
       autoDensity: true,
     });
@@ -40,9 +41,8 @@ export class SceneManager {
     this.interior.container.visible = false;
     this.interior.container.alpha = 0;
 
-    // Warm golden fade veil used for cinematic cabin entry/exit
     this.fadeOverlay = new Graphics();
-    this.fadeOverlay.rect(0, 0, STAGE_W, STAGE_H).fill(0x281a12);
+    this.fadeOverlay.rect(0, 0, PIXEL_W, PIXEL_H).fill(0x281810);
     this.fadeOverlay.alpha = 0;
 
     this.app.stage.addChild(this.outdoor.container, this.interior.container, this.fadeOverlay);
@@ -74,22 +74,23 @@ export class SceneManager {
     const h = host.clientHeight || window.innerHeight;
     this.app.renderer.resize(w, h);
 
-    // Cover scaling: keep the entire viewport filled with zero letterbox bars
-    const scale = Math.max(w / STAGE_W, h / STAGE_H);
+    // Cover scaling keeping the 480×270 pixel art sharp across desktop & mobile
+    const scale = Math.max(w / PIXEL_W, h / PIXEL_H);
     const isNarrow = w / h < 0.85;
-    // On mobile portrait, bias framing right so Santa's cabin stays clearly visible below/beside menu
-    const biasX = isNarrow ? -STAGE_W * scale * 0.56 + w * 0.5 : (w - STAGE_W * scale) * 0.5;
-    const posY = (h - STAGE_H * scale) * 0.52;
+    const biasX = isNarrow ? -PIXEL_W * scale * 0.56 + w * 0.5 : (w - PIXEL_W * scale) * 0.5;
+    const posY = (h - PIXEL_H * scale) * 0.52;
 
-    for (const c of [this.outdoor.container, this.interior.container, this.fadeOverlay]) {
+    for (const c of [this.outdoor.container, this.interior.container]) {
       c.scale.set(scale);
-      c.x = c === this.interior.container ? (w - STAGE_W * scale) * 0.5 : biasX;
+      c.x = c === this.interior.container ? (w - PIXEL_W * scale) * 0.5 : biasX;
       c.y = posY;
     }
+
     this.fadeOverlay.clear();
-    this.fadeOverlay.rect(0, 0, w / scale + 800, h / scale + 400).fill(0x281810);
-    this.fadeOverlay.x = -400;
-    this.fadeOverlay.y = -200;
+    this.fadeOverlay.rect(0, 0, w, h).fill(0x281810);
+    this.fadeOverlay.scale.set(1);
+    this.fadeOverlay.x = 0;
+    this.fadeOverlay.y = 0;
   }
 
   public resetToMenu(): void {
@@ -131,9 +132,9 @@ export class SceneManager {
 
   public async transitionToCabin(): Promise<void> {
     this.active = 'interior';
-    await crossfadeScenes(this.outdoor.container, this.interior.container, this.fadeOverlay, this.reducedMotion ? 0.5 : 1.3);
+    await crossfadeScenes(this.outdoor.container, this.interior.container, this.fadeOverlay, this.reducedMotion ? 0.45 : 1.2);
     this.interior.resetCamera();
-    this.interior.pulseCameraGentle(1.03);
+    this.interior.pulseCameraGentle(1.035);
   }
 
   public async transitionToCabinImmediate(): Promise<void> {
@@ -148,7 +149,7 @@ export class SceneManager {
   public async transitionToEnding(): Promise<void> {
     this.active = 'outdoor';
     this.outdoor.playLeavingSequence();
-    await crossfadeScenes(this.interior.container, this.outdoor.container, this.fadeOverlay, this.reducedMotion ? 0.5 : 1.35);
+    await crossfadeScenes(this.interior.container, this.outdoor.container, this.fadeOverlay, this.reducedMotion ? 0.45 : 1.25);
   }
 
   public setSantaExpression(expr: SantaExpression): void {

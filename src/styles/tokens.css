@@ -9,14 +9,22 @@
   --fireplace-glow: #d98c55;
   --parchment: #f0ebdf;
 
-  /* Ink & parchment tints */
+  /* Ink & pixel-night UI tints */
   --ink-dark: #2c2119;
   --ink-soft: #564234;
   --ink-faded: #786150;
   --wax-crimson: #8f3731;
   --pine-shadow: #223d31;
 
+  /* Until Then-inspired pixel-cinematic surfaces */
+  --ui-night: rgba(16, 21, 34, 0.86);
+  --ui-night-deep: rgba(13, 17, 28, 0.94);
+  --ui-border-cool: rgba(141, 170, 205, 0.42);
+  --ui-border-warm: rgba(232, 186, 124, 0.62);
+
   /* Typography */
+  --font-pixel: 'Pixelify Sans', 'Courier New', monospace;
+  --font-bubble: 'Yanone Kaffeesatz', 'Arial Narrow', 'Franklin Gothic Medium', sans-serif;
   --font-hand: 'Caveat', 'Segoe Script', 'Bradley Hand', cursive;
   --font-story: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --font-admin: system-ui, -apple-system, 'Segoe UI', sans-serif;

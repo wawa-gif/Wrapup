@@ -1,65 +1,118 @@
-import React from 'react';
-import { adminUploadMedia } from '../services/recipientApi';
-import type { GiftItem, GiftType, PhotoItem, PlaylistTrack } from '../types/recipient';
+import React, { useState } from 'react';
+import { uploadGiftMedia } from '../services/recipientApi';
+import type { GiftType, PhotoItem, PlaylistTrack, SocialGift, WrappingPattern } from '../types/recipient';
 
 interface GiftEditorCardProps {
-  gift: GiftItem;
+  gift: SocialGift;
   index: number;
-  onChange: (updated: GiftItem) => void;
-  onRemove: () => void;
+  onSave: (payload: {
+    id?: string;
+    recipientId: string;
+    title: string;
+    description: string;
+    message: string;
+    giftType: SocialGift['giftType'];
+    payload: SocialGift['payload'];
+    wrapping: SocialGift['wrapping'];
+    isAnonymous: boolean;
+    deliveryDate?: string | null;
+    pin?: string;
+    clearPin?: boolean;
+  }) => Promise<SocialGift>;
+  onDelete: () => Promise<void>;
   onNotify: (msg: string) => void;
 }
 
 const GIFT_TYPES: Array<{ value: GiftType; label: string }> = [
-  { value: 'letter', label: 'Personalized Letter / Note' },
-  { value: 'photo_album', label: 'Images & Photo Album' },
-  { value: 'video', label: 'Video Recording' },
-  { value: 'audio', label: 'Audio Recording' },
-  { value: 'digital_code', label: 'Digital Gift Code / Voucher' },
+  { value: 'letter', label: 'Personalized Letter' },
+  { value: 'photo', label: 'Photograph' },
+  { value: 'photo_album', label: 'Photo Album' },
+  { value: 'video', label: 'Video Greeting' },
+  { value: 'audio', label: 'Voice Recording' },
+  { value: 'digital_code', label: 'Digital Gift Code' },
   { value: 'external_link', label: 'External Link' },
   { value: 'playlist', label: 'Music Playlist' },
   { value: 'physical_gift', label: 'Physical Gift Announcement' },
-  { value: 'mystery', label: 'Mystery Gift' },
+  { value: 'mystery', label: 'Mystery Message' },
 ];
 
 export const GiftEditorCard: React.FC<GiftEditorCardProps> = ({
   gift,
   index,
-  onChange,
-  onRemove,
+  onSave,
+  onDelete,
   onNotify,
 }) => {
-  const handleFileUpload = async (file: File, target: 'media' | 'photo') => {
+  const [draft, setDraft] = useState<SocialGift>(gift);
+  const [pin, setPin] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const handleUpload = async (file: File, kind: 'photo' | 'media') => {
     try {
       onNotify('Uploading media...');
-      const url = await adminUploadMedia(file);
-      if (target === 'media') {
-        onChange({ ...gift, mediaUrl: url });
+      const asset = await uploadGiftMedia(file, true);
+      const url = asset.signedUrl || asset.storagePath;
+      if (kind === 'media') {
+        setDraft((d) => ({ ...d, payload: { ...d.payload, mediaUrl: url } }));
       } else {
-        const photos: PhotoItem[] = [...(gift.photos ?? []), { url, caption: '' }];
-        onChange({ ...gift, photos });
+        const photos: PhotoItem[] = [...(dPhotos()), { url, caption: '' }];
+        setDraft((d) => ({ ...d, payload: { ...d.payload, photos } }));
       }
-      onNotify('Upload complete.');
+      onNotify('Uploaded.');
     } catch (e) {
-      onNotify(`Upload failed: ${e instanceof Error ? e.message : 'unknown error'}`);
+      onNotify(e instanceof Error ? e.message : 'Upload failed');
+    }
+  };
+
+  const dPhotos = () => draft.payload.photos ?? [];
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await onSave({
+        id: draft.id,
+        recipientId: draft.recipientId,
+        title: draft.title,
+        description: draft.description,
+        message: draft.message,
+        giftType: draft.giftType,
+        payload: draft.payload,
+        wrapping: draft.wrapping,
+        isAnonymous: draft.isAnonymous,
+        deliveryDate: draft.deliveryDate,
+        pin: pin.trim() || undefined,
+      });
+      setPin('');
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
     <div className="admin-gift-card">
       <div className="admin-row-actions" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
-        <strong style={{ color: '#e8ba7c' }}>Parcel #{index + 1}</strong>
-        <button type="button" className="admin-btn danger" onClick={onRemove}>
-          Remove
-        </button>
+        <div>
+          <strong style={{ color: '#e8ba7c' }}>Parcel #{index + 1}</strong>
+          <span className={`status-pill ${draft.openedAt ? 'opened' : 'waiting'}`} style={{ marginLeft: 8 }}>
+            {draft.openedAt ? `Opened ${new Date(draft.openedAt).toLocaleString()}` : 'Unopened'}
+          </span>
+        </div>
+        <div className="admin-row-actions">
+          <button type="button" className="admin-btn gold" onClick={() => void handleSave()} disabled={saving}>
+            {saving ? 'Saving...' : 'Save parcel'}
+          </button>
+          <button type="button" className="admin-btn danger" onClick={() => void onDelete()}>
+            Delete
+          </button>
+        </div>
       </div>
 
       <div className="admin-grid-2">
         <div className="admin-field">
           <label>Gift Type</label>
           <select
-            value={gift.type}
-            onChange={(e) => onChange({ ...gift, type: e.target.value as GiftType })}
+            value={draft.giftType}
+            onChange={(e) => setDraft({ ...draft, giftType: e.target.value as GiftType })}
           >
             {GIFT_TYPES.map((t) => (
               <option key={t.value} value={t.value}>
@@ -69,114 +122,97 @@ export const GiftEditorCard: React.FC<GiftEditorCardProps> = ({
           </select>
         </div>
         <div className="admin-field">
-          <label>Gift Title</label>
-          <input
-            value={gift.title}
-            onChange={(e) => onChange({ ...gift, title: e.target.value })}
-            placeholder="e.g. Songs for Snowfall"
-          />
+          <label>Title</label>
+          <input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
         </div>
       </div>
 
       <div className="admin-field">
         <label>Short Description</label>
-        <input
-          value={gift.description}
-          onChange={(e) => onChange({ ...gift, description: e.target.value })}
-          placeholder="Displayed softly beneath the title"
-        />
+        <input value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
       </div>
 
-      {(gift.type === 'letter' || gift.type === 'physical_gift' || gift.type === 'mystery') && (
+      <div className="admin-field">
+        <label>Personal Christmas Message (shown on parchment)</label>
+        <textarea value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} />
+      </div>
+
+      {(draft.giftType === 'letter' || draft.giftType === 'physical_gift' || draft.giftType === 'mystery') && (
         <div className="admin-field">
-          <label>{gift.type === 'mystery' ? 'Revealed Surprise Content' : 'Gift Message / Body'}</label>
+          <label>{draft.giftType === 'mystery' ? 'Hidden Surprise Body' : 'Gift Body'}</label>
           <textarea
-            value={gift.body ?? ''}
-            onChange={(e) => onChange({ ...gift, body: e.target.value })}
+            value={draft.payload.body ?? ''}
+            onChange={(e) => setDraft({ ...draft, payload: { ...draft.payload, body: e.target.value } })}
           />
         </div>
       )}
 
-      {gift.type === 'mystery' && (
+      {draft.giftType === 'mystery' && (
         <div className="admin-field">
-          <label>Mystery Clue (shown before reveal)</label>
+          <label>Mystery Clue</label>
           <input
-            value={gift.mysteryClue ?? ''}
-            onChange={(e) => onChange({ ...gift, mysteryClue: e.target.value })}
+            value={draft.payload.mysteryClue ?? ''}
+            onChange={(e) => setDraft({ ...draft, payload: { ...draft.payload, mysteryClue: e.target.value } })}
           />
         </div>
       )}
 
-      {gift.type === 'physical_gift' && (
-        <div className="admin-field">
-          <label>Delivery / Unwrapping Hint</label>
-          <input
-            value={gift.deliveryNote ?? ''}
-            onChange={(e) => onChange({ ...gift, deliveryNote: e.target.value })}
-          />
-        </div>
-      )}
-
-      {gift.type === 'digital_code' && (
+      {draft.giftType === 'digital_code' && (
         <div className="admin-grid-2">
           <div className="admin-field">
-            <label>Code / Voucher</label>
+            <label>Voucher / Code</label>
             <input
-              value={gift.code ?? ''}
-              onChange={(e) => onChange({ ...gift, code: e.target.value })}
-              placeholder="XXXX-XXXX-XXXX"
+              value={draft.payload.code ?? ''}
+              onChange={(e) => setDraft({ ...draft, payload: { ...draft.payload, code: e.target.value } })}
             />
           </div>
           <div className="admin-field">
-            <label>Redemption Note</label>
+            <label>Instructions</label>
             <input
-              value={gift.codeInstructions ?? ''}
-              onChange={(e) => onChange({ ...gift, codeInstructions: e.target.value })}
+              value={draft.payload.codeInstructions ?? ''}
+              onChange={(e) => setDraft({ ...draft, payload: { ...draft.payload, codeInstructions: e.target.value } })}
             />
           </div>
         </div>
       )}
 
-      {gift.type === 'external_link' && (
+      {draft.giftType === 'external_link' && (
         <div className="admin-grid-2">
           <div className="admin-field">
-            <label>External URL</label>
+            <label>URL</label>
             <input
-              value={gift.externalUrl ?? ''}
-              onChange={(e) => onChange({ ...gift, externalUrl: e.target.value })}
-              placeholder="https://..."
+              value={draft.payload.externalUrl ?? ''}
+              onChange={(e) => setDraft({ ...draft, payload: { ...draft.payload, externalUrl: e.target.value } })}
             />
           </div>
           <div className="admin-field">
-            <label>Link Label</label>
+            <label>Label</label>
             <input
-              value={gift.externalLabel ?? ''}
-              onChange={(e) => onChange({ ...gift, externalLabel: e.target.value })}
-              placeholder="Open your surprise →"
+              value={draft.payload.externalLabel ?? ''}
+              onChange={(e) => setDraft({ ...draft, payload: { ...draft.payload, externalLabel: e.target.value } })}
             />
           </div>
         </div>
       )}
 
-      {(gift.type === 'video' || gift.type === 'audio') && (
+      {(draft.giftType === 'video' || draft.giftType === 'audio') && (
         <div className="admin-field">
-          <label>{gift.type === 'video' ? 'Video URL or Upload' : 'Audio URL or Upload'}</label>
+          <label>Media URL or Upload</label>
           <div className="admin-row-actions">
             <input
               style={{ flex: 1 }}
-              value={gift.mediaUrl ?? ''}
-              onChange={(e) => onChange({ ...gift, mediaUrl: e.target.value })}
-              placeholder="Paste URL or upload file..."
+              value={draft.payload.mediaUrl ?? ''}
+              onChange={(e) => setDraft({ ...draft, payload: { ...draft.payload, mediaUrl: e.target.value } })}
             />
             <label className="admin-btn" style={{ cursor: 'pointer' }}>
               Upload
               <input
                 type="file"
                 hidden
-                accept={gift.type === 'video' ? 'video/*' : 'audio/*'}
+                accept={draft.giftType === 'video' ? 'video/*' : 'audio/*'}
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) void handleFileUpload(f, 'media');
+                  if (f) void handleUpload(f, 'media');
                 }}
               />
             </label>
@@ -184,9 +220,10 @@ export const GiftEditorCard: React.FC<GiftEditorCardProps> = ({
         </div>
       )}
 
-      {gift.type === 'photo_album' && (
-        <div>
-          <div className="admin-row-actions" style={{ marginBottom: 10 }}>
+      {(draft.giftType === 'photo' || draft.giftType === 'photo_album') && (
+        <div className="admin-field">
+          <label>Photos ({dPhotos().length})</label>
+          <div className="admin-row-actions">
             <label className="admin-btn" style={{ cursor: 'pointer' }}>
               + Upload photo
               <input
@@ -195,114 +232,105 @@ export const GiftEditorCard: React.FC<GiftEditorCardProps> = ({
                 accept="image/*"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) void handleFileUpload(f, 'photo');
+                  if (f) void handleUpload(f, 'photo');
                 }}
               />
             </label>
-            <button
-              type="button"
-              className="admin-btn"
-              onClick={() => onChange({ ...gift, photos: [...(gift.photos ?? []), { url: '', caption: '' }] })}
-            >
-              + Add photo URL
-            </button>
           </div>
-          {(gift.photos ?? []).map((photo, pi) => (
-            <div key={pi} className="admin-grid-2" style={{ alignItems: 'center', marginBottom: 8 }}>
+        </div>
+      )}
+
+      {draft.giftType === 'playlist' && (
+        <div className="admin-field">
+          <label>Tracks ({draft.payload.tracks?.length ?? 0})</label>
+          <button
+            type="button"
+            className="admin-btn"
+            style={{ alignSelf: 'flex-start', marginBottom: 8 }}
+            onClick={() =>
+              setDraft({
+                ...draft,
+                payload: {
+                  ...draft.payload,
+                  tracks: [...(draft.payload.tracks ?? []), { title: '', artist: '' }],
+                },
+              })
+            }
+          >
+            + Add track
+          </button>
+          {(draft.payload.tracks ?? []).map((t: PlaylistTrack, ti: number) => (
+            <div key={ti} className="admin-grid-2" style={{ marginBottom: 6 }}>
               <input
-                style={{ background: '#111827', color: '#eef2f7', border: '1px solid rgba(220,229,240,0.2)', borderRadius: 6, padding: '7px 10px' }}
-                value={photo.url}
-                placeholder="Image URL"
+                value={t.title}
+                placeholder="Song title"
                 onChange={(e) => {
-                  const next = [...(gift.photos ?? [])];
-                  next[pi] = { ...photo, url: e.target.value };
-                  onChange({ ...gift, photos: next });
+                  const next = [...(draft.payload.tracks ?? [])];
+                  next[ti] = { ...t, title: e.target.value };
+                  setDraft({ ...draft, payload: { ...draft.payload, tracks: next } });
                 }}
               />
-              <div className="admin-row-actions">
-                <input
-                  style={{ flex: 1, background: '#111827', color: '#eef2f7', border: '1px solid rgba(220,229,240,0.2)', borderRadius: 6, padding: '7px 10px' }}
-                  value={photo.caption ?? ''}
-                  placeholder="Handwritten caption..."
-                  onChange={(e) => {
-                    const next = [...(gift.photos ?? [])];
-                    next[pi] = { ...photo, caption: e.target.value };
-                    onChange({ ...gift, photos: next });
-                  }}
-                />
-                <button
-                  type="button"
-                  className="admin-btn danger"
-                  onClick={() => onChange({ ...gift, photos: (gift.photos ?? []).filter((_, i) => i !== pi) })}
-                >
-                  ×
-                </button>
-              </div>
+              <input
+                value={t.artist}
+                placeholder="Artist"
+                onChange={(e) => {
+                  const next = [...(draft.payload.tracks ?? [])];
+                  next[ti] = { ...t, artist: e.target.value };
+                  setDraft({ ...draft, payload: { ...draft.payload, tracks: next } });
+                }}
+              />
             </div>
           ))}
         </div>
       )}
 
-      {gift.type === 'playlist' && (
-        <div>
-          <button
-            type="button"
-            className="admin-btn"
-            style={{ marginBottom: 10 }}
-            onClick={() =>
-              onChange({
-                ...gift,
-                tracks: [...(gift.tracks ?? []), { title: '', artist: '', note: '', url: '' }],
-              })
-            }
+      <div className="admin-grid-2">
+        <div className="admin-field">
+          <label>Wrapping Pattern</label>
+          <select
+            value={draft.wrapping.pattern}
+            onChange={(e) => setDraft({ ...draft, wrapping: { ...draft.wrapping, pattern: e.target.value as WrappingPattern } })}
           >
-            + Add song
-          </button>
-          {(gift.tracks ?? []).map((t: PlaylistTrack, ti: number) => (
-            <div key={ti} className="admin-grid-2" style={{ marginBottom: 8 }}>
-              <input
-                style={{ background: '#111827', color: '#eef2f7', border: '1px solid rgba(220,229,240,0.2)', borderRadius: 6, padding: '7px 10px' }}
-                value={t.title}
-                placeholder="Song title"
-                onChange={(e) => {
-                  const next = [...(gift.tracks ?? [])];
-                  next[ti] = { ...t, title: e.target.value };
-                  onChange({ ...gift, tracks: next });
-                }}
-              />
-              <div className="admin-row-actions">
-                <input
-                  style={{ flex: 1, background: '#111827', color: '#eef2f7', border: '1px solid rgba(220,229,240,0.2)', borderRadius: 6, padding: '7px 10px' }}
-                  value={t.artist}
-                  placeholder="Artist"
-                  onChange={(e) => {
-                    const next = [...(gift.tracks ?? [])];
-                    next[ti] = { ...t, artist: e.target.value };
-                    onChange({ ...gift, tracks: next });
-                  }}
-                />
-                <input
-                  style={{ flex: 1, background: '#111827', color: '#eef2f7', border: '1px solid rgba(220,229,240,0.2)', borderRadius: 6, padding: '7px 10px' }}
-                  value={t.url ?? ''}
-                  placeholder="Link (optional)"
-                  onChange={(e) => {
-                    const next = [...(gift.tracks ?? [])];
-                    next[ti] = { ...t, url: e.target.value };
-                    onChange({ ...gift, tracks: next });
-                  }}
-                />
-                <button
-                  type="button"
-                  className="admin-btn danger"
-                  onClick={() => onChange({ ...gift, tracks: (gift.tracks ?? []).filter((_, i) => i !== ti) })}
-                >
-                  ×
-                </button>
-              </div>
-            </div>
-          ))}
+            <option value="stars">Stars</option>
+            <option value="snowflake">Snowflakes</option>
+            <option value="stripes">Stripes</option>
+            <option value="twine">Twine</option>
+            <option value="solid">Solid</option>
+          </select>
         </div>
-      )}
+        <div className="admin-field">
+          <label>Optional PIN ({draft.hasPin ? 'set' : 'none'})</label>
+          <input value={pin} onChange={(e) => setPin(e.target.value)} placeholder="Set new PIN..." />
+        </div>
+      </div>
+
+      <div className="admin-grid-2">
+        <div className="admin-field">
+          <label>Paper Color</label>
+          <input
+            type="color"
+            value={draft.wrapping.paperColor}
+            onChange={(e) => setDraft({ ...draft, wrapping: { ...draft.wrapping, paperColor: e.target.value } })}
+          />
+        </div>
+        <div className="admin-field">
+          <label>Ribbon Color</label>
+          <input
+            type="color"
+            value={draft.wrapping.ribbonColor}
+            onChange={(e) => setDraft({ ...draft, wrapping: { ...draft.wrapping, ribbonColor: e.target.value } })}
+          />
+        </div>
+      </div>
+
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '0.88rem', color: '#c4d2e5' }}>
+        <input
+          type="checkbox"
+          checked={draft.isAnonymous}
+          onChange={(e) => setDraft({ ...draft, isAnonymous: e.target.checked })}
+        />
+        Hide sender identity (&ldquo;A Secret Friend&rdquo;)
+      </label>
     </div>
   );
 };

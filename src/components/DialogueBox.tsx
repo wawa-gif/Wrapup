@@ -5,21 +5,34 @@ import type { DialogueLine, TextSpeed } from '../types/narrative';
 interface DialogueBoxProps {
   line: DialogueLine;
   textSpeed: TextSpeed;
+  placement?: 'cutscene' | 'outdoor-door';
   onBlip?: () => void;
+  onTypingChange?: (isTyping: boolean) => void;
   onAdvance: () => void;
   interactive?: boolean;
   showContinueHint?: boolean;
 }
 
+/**
+ * Until Then-style floating pitch-black speech bubble with crisp pure-white
+ * uppercase condensed dialogue text and bottom-right white triangle cue.
+ */
 export const DialogueBox: React.FC<DialogueBoxProps> = ({
   line,
   textSpeed,
+  placement = 'cutscene',
   onBlip,
+  onTypingChange,
   onAdvance,
   interactive = true,
   showContinueHint = true,
 }) => {
   const { displayed, isDone, completeImmediately } = useTypewriter(line.text, textSpeed, onBlip);
+
+  useEffect(() => {
+    onTypingChange?.(!isDone);
+    return () => onTypingChange?.(false);
+  }, [isDone, onTypingChange]);
 
   const handleAction = useCallback(() => {
     if (!interactive) return;
@@ -43,21 +56,23 @@ export const DialogueBox: React.FC<DialogueBoxProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [interactive, handleAction]);
 
+  const isMuffled = line.variant === 'muffled';
+
   return (
-    <div className="dialogue-anchor">
+    <div className={`speech-bubble-anchor ${placement}`}>
       <div
-        className={`parchment-surface dialogue-box ${line.variant === 'muffled' ? 'muffled' : ''}`}
+        className={`speech-bubble ${isMuffled ? 'muffled' : ''} ${placement}`}
         role={interactive ? 'button' : 'status'}
         tabIndex={interactive ? 0 : undefined}
         aria-live="polite"
         onClick={handleAction}
       >
-        <div className="dialogue-speaker">{line.speaker}</div>
-        <p className={`dialogue-text ${line.variant === 'muffled' ? 'muffled' : ''}`}>{displayed}</p>
+        {(isMuffled || line.speaker !== 'Santa') && (
+          <div className="speech-bubble-speaker">{line.speaker}</div>
+        )}
+        <p className={`speech-bubble-text ${isMuffled ? 'muffled' : ''}`}>{displayed}</p>
         {interactive && showContinueHint && isDone && (
-          <span className="dialogue-continue-hint" aria-hidden="true">
-            continue ✦
-          </span>
+          <span className="speech-bubble-next" aria-hidden="true" />
         )}
       </div>
     </div>
