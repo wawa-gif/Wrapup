@@ -1,0 +1,1027 @@
+/* ============================================================================
+   WrapUp — Handcrafted Indie Storybook Styles (Player Experience)
+   Zero modern cards, navbars, glassmorphism, or conventional button chrome.
+   ============================================================================ */
+
+.wrapup-root {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--midnight-sky);
+  user-select: none;
+}
+
+.wrapup-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* Soft atmospheric vignette framing the painted world */
+.wrapup-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 54% 48%,
+    rgba(16, 21, 34, 0) 48%,
+    rgba(16, 21, 34, 0.42) 100%
+  );
+}
+
+.wrapup-ui-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.wrapup-ui-layer > * {
+  pointer-events: auto;
+}
+
+/* Subtle top-right sound toggle / corner hint */
+.corner-sound-btn {
+  position: fixed;
+  top: 20px;
+  right: 22px;
+  z-index: 25;
+  background: none;
+  border: none;
+  color: var(--soft-snow);
+  opacity: 0.68;
+  cursor: pointer;
+  padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 10px rgba(16, 21, 34, 0.85);
+  transition: opacity 0.25s var(--ease-gentle), transform 0.25s var(--ease-gentle);
+}
+
+.corner-sound-btn:hover,
+.corner-sound-btn:focus-visible {
+  opacity: 1;
+  transform: translateY(-1px);
+  color: var(--warm-cabin-light);
+}
+
+/* ============================================================================
+   MAIN MENU — Handwritten on the starry winter sky
+   ============================================================================ */
+.main-menu {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(28px, 7vw, 108px);
+  padding-bottom: clamp(44px, 9vh, 110px);
+  pointer-events: none;
+  transition: opacity 0.85s var(--ease-gentle), transform 0.85s var(--ease-gentle);
+}
+
+.main-menu.menu-exiting {
+  opacity: 0;
+  transform: translateY(-12px);
+}
+
+.menu-composition {
+  max-width: 480px;
+  pointer-events: auto;
+}
+
+.menu-stars-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: -6px;
+  margin-left: 12px;
+  opacity: 0.85;
+}
+
+.menu-star-doodle {
+  fill: none;
+  stroke: var(--soft-snow);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px rgba(220, 229, 240, 0.55));
+}
+
+.menu-star-doodle.warm {
+  stroke: var(--warm-cabin-light);
+  filter: drop-shadow(0 0 8px rgba(232, 186, 124, 0.6));
+}
+
+.menu-title {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-weight: 600;
+  font-size: clamp(4.6rem, 9.2vw, 7.8rem);
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  color: var(--parchment);
+  text-shadow:
+    0 4px 26px rgba(16, 21, 34, 0.72),
+    0 0 38px rgba(141, 170, 205, 0.25);
+  transform: rotate(-1.6deg);
+  transform-origin: left center;
+}
+
+.menu-underline {
+  display: block;
+  width: clamp(160px, 22vw, 255px);
+  height: 16px;
+  margin: 4px 0 10px 6px;
+  overflow: visible;
+}
+
+.menu-tagline {
+  margin: 6px 0 38px 8px;
+  font-family: var(--font-story);
+  font-style: italic;
+  font-size: clamp(1.2rem, 2vw, 1.55rem);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--soft-snow);
+  opacity: 0.88;
+  text-shadow: 0 2px 14px rgba(16, 21, 34, 0.9);
+}
+
+.menu-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-left: 10px;
+}
+
+.menu-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  background: none;
+  border: none;
+  padding: 6px 14px 6px 0;
+  cursor: pointer;
+  font-family: var(--font-hand);
+  font-size: clamp(2.1rem, 3.6vw, 2.95rem);
+  font-weight: 500;
+  line-height: 1.08;
+  color: rgba(240, 235, 223, 0.86);
+  text-shadow: 0 2px 14px rgba(16, 21, 34, 0.82);
+  transition:
+    transform 0.32s var(--ease-gentle),
+    color 0.28s var(--ease-gentle),
+    text-shadow 0.32s var(--ease-gentle);
+}
+
+.menu-item-star {
+  width: 22px;
+  height: 22px;
+  opacity: 0;
+  transform: scale(0.45) rotate(-25deg);
+  transition: opacity 0.28s var(--ease-gentle), transform 0.36s var(--ease-gentle);
+  flex-shrink: 0;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  color: var(--warm-cabin-light);
+  transform: translateX(10px) scale(1.03);
+  text-shadow:
+    0 2px 18px rgba(16, 21, 34, 0.9),
+    0 0 22px rgba(232, 186, 124, 0.42);
+  outline: none;
+}
+
+.menu-item:hover .menu-item-star,
+.menu-item:focus-visible .menu-item-star {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.menu-invite-note {
+  margin: 26px 0 0 12px;
+  font-family: var(--font-story);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--warm-cabin-light);
+  opacity: 0.9;
+  text-shadow: 0 2px 10px rgba(16, 21, 34, 0.9);
+}
+
+/* ============================================================================
+   SKIP WALK CUE
+   ============================================================================ */
+.skip-cue {
+  position: fixed;
+  bottom: 28px;
+  right: 32px;
+  background: none;
+  border: none;
+  color: rgba(240, 235, 223, 0.72);
+  font-family: var(--font-hand);
+  font-size: 1.55rem;
+  cursor: pointer;
+  padding: 6px 10px;
+  text-shadow: 0 2px 12px rgba(16, 21, 34, 0.92);
+  transition: opacity 0.25s ease, color 0.25s ease, transform 0.25s ease;
+}
+
+.skip-cue:hover,
+.skip-cue:focus-visible {
+  color: var(--warm-cabin-light);
+  transform: translateX(4px);
+}
+
+/* ============================================================================
+   STORYBOOK PARCHMENT SURFACE (Shared across Dialogue, Letter, Name Input)
+   ============================================================================ */
+.parchment-surface {
+  position: relative;
+  background-color: var(--parchment);
+  background-image:
+    radial-gradient(ellipse at 20% 15%, rgba(255, 250, 240, 0.65), transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgba(217, 179, 130, 0.28), transparent 60%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(90, 62, 38, 0.018) 0px,
+      rgba(90, 62, 38, 0.018) 2px,
+      transparent 2px,
+      transparent 7px
+    );
+  color: var(--ink-dark);
+  border: 1.5px solid rgba(92, 66, 44, 0.34);
+  box-shadow:
+    0 22px 60px rgba(10, 12, 20, 0.56),
+    inset 0 0 26px rgba(166, 126, 82, 0.22);
+}
+
+/* ============================================================================
+   DIALOGUE BOX — Visual novel storybook strip
+   ============================================================================ */
+.dialogue-anchor {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(22px, 5vh, 46px);
+  transform: translateX(-50%);
+  width: min(760px, calc(100vw - 32px));
+  z-index: 15;
+  animation: gentleFadeUp 0.5s var(--ease-gentle) both;
+}
+
+.dialogue-box {
+  border-radius: 10px 14px 12px 9px;
+  padding: 24px 34px 22px;
+  cursor: pointer;
+}
+
+.dialogue-box.muffled {
+  background: rgba(240, 235, 223, 0.92);
+  border-style: dashed;
+  border-color: rgba(112, 82, 56, 0.45);
+}
+
+.dialogue-speaker {
+  position: absolute;
+  top: -21px;
+  left: 26px;
+  padding: 2px 18px 4px;
+  background: var(--parchment);
+  border: 1.5px solid rgba(92, 66, 44, 0.38);
+  border-radius: 6px 10px 7px 9px;
+  font-family: var(--font-hand);
+  font-size: 1.85rem;
+  font-weight: 600;
+  line-height: 1;
+  color: #6b2b24;
+  box-shadow: 0 4px 14px rgba(16, 21, 34, 0.22);
+  transform: rotate(-1deg);
+}
+
+.dialogue-text {
+  margin: 4px 0 0;
+  min-height: 2.8em;
+  font-family: var(--font-story);
+  font-size: clamp(1.22rem, 2.2vw, 1.52rem);
+  line-height: 1.5;
+  color: var(--ink-dark);
+  user-select: text;
+}
+
+.dialogue-text.muffled {
+  font-style: italic;
+}
+
+.dialogue-continue-hint {
+  position: absolute;
+  right: 22px;
+  bottom: 10px;
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
+  color: var(--ink-faded);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  animation: gentleBob 1.8s ease-in-out infinite;
+}
+
+/* ============================================================================
+   NAME INPUT — Parchment slip resting in the firelight
+   ============================================================================ */
+.name-input-anchor {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(22px, 5vh, 48px);
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 32px));
+  z-index: 18;
+  animation: gentleFadeUp 0.55s var(--ease-gentle) both;
+}
+
+.name-parchment {
+  border-radius: 8px 14px 10px 12px;
+  padding: 26px 32px 24px;
+  text-align: center;
+}
+
+.name-parchment-label {
+  display: block;
+  font-family: var(--font-hand);
+  font-size: 1.9rem;
+  color: var(--ink-dark);
+  margin-bottom: 12px;
+}
+
+.name-parchment-sub {
+  margin: 0 0 14px;
+  font-style: italic;
+  font-size: 1.08rem;
+  color: var(--ink-soft);
+}
+
+.parchment-ink-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid rgba(74, 52, 34, 0.52);
+  padding: 8px 12px 6px;
+  text-align: center;
+  font-family: var(--font-hand);
+  font-size: 2.25rem;
+  color: var(--ink-dark);
+  transition: border-color 0.25s ease;
+}
+
+.parchment-ink-input::placeholder {
+  color: rgba(120, 97, 80, 0.55);
+}
+
+.parchment-ink-input:focus {
+  outline: none;
+  border-bottom-color: var(--wax-crimson);
+}
+
+.parchment-actions {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+}
+
+.ink-action-btn {
+  background: none;
+  border: none;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-family: var(--font-hand);
+  font-size: 1.75rem;
+  color: var(--ink-dark);
+  position: relative;
+  transition: color 0.22s ease, transform 0.22s ease;
+}
+
+.ink-action-btn.primary {
+  color: var(--wax-crimson);
+  font-weight: 600;
+}
+
+.ink-action-btn:hover,
+.ink-action-btn:focus-visible {
+  transform: translateY(-2px);
+  color: #a64a2d;
+  outline: none;
+}
+
+.ink-action-btn::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 2px;
+  height: 1.5px;
+  background: currentColor;
+  opacity: 0.35;
+  transform: scaleX(0.4);
+  transition: transform 0.25s var(--ease-gentle), opacity 0.25s ease;
+}
+
+.ink-action-btn:hover::after,
+.ink-action-btn:focus-visible::after {
+  transform: scaleX(1);
+  opacity: 0.78;
+}
+
+.ink-action-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
+
+.parchment-error {
+  margin: 10px 0 0;
+  font-style: italic;
+  font-size: 1.02rem;
+  color: var(--wax-crimson);
+}
+
+/* ============================================================================
+   GIFT REVEAL — Magical wrapped present & unwrapping climax
+   ============================================================================ */
+.gift-stage-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 52%, rgba(232, 186, 124, 0.2), rgba(22, 14, 10, 0.72) 72%);
+  overflow-y: auto;
+  animation: fadeIn 0.7s var(--ease-gentle) both;
+}
+
+.gift-prompt-title {
+  margin: 0 0 26px;
+  font-family: var(--font-story);
+  font-style: italic;
+  font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+  color: var(--parchment);
+  text-shadow: 0 2px 18px rgba(16, 12, 8, 0.9);
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.gift-box-btn {
+  position: relative;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 20px;
+  width: 280px;
+  height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.35s var(--ease-gentle);
+}
+
+.gift-box-btn:hover,
+.gift-box-btn:focus-visible {
+  transform: translateY(-6px) scale(1.03);
+  outline: none;
+}
+
+.gift-halo {
+  position: absolute;
+  inset: -44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 224, 158, 0.52), rgba(217, 140, 85, 0.16) 48%, transparent 72%);
+  pointer-events: none;
+  animation: haloPulse 3.2s ease-in-out infinite;
+}
+
+.gift-sparkle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff2cb;
+  box-shadow: 0 0 12px rgba(232, 186, 124, 0.95);
+  pointer-events: none;
+  animation: sparkleFloat 3.6s ease-in-out infinite;
+}
+
+.gift-tag {
+  position: absolute;
+  right: -14px;
+  bottom: 34px;
+  background: var(--parchment);
+  color: var(--ink-dark);
+  padding: 8px 18px 10px;
+  border-radius: 4px 10px 8px 4px;
+  border: 1px solid rgba(92, 66, 44, 0.42);
+  font-family: var(--font-hand);
+  font-size: 1.55rem;
+  line-height: 1.05;
+  transform: rotate(7deg);
+  box-shadow: 0 8px 18px rgba(10, 12, 20, 0.4);
+  pointer-events: none;
+}
+
+.gift-tag::before {
+  content: 'for';
+  display: block;
+  font-family: var(--font-story);
+  font-style: italic;
+  font-size: 0.78rem;
+  color: var(--ink-faded);
+}
+
+.gift-reveal-card {
+  width: min(680px, 100%);
+  max-height: calc(100dvh - 56px);
+  overflow-y: auto;
+  border-radius: 10px 14px 12px 10px;
+  padding: clamp(24px, 4vw, 44px);
+  text-align: center;
+  animation: revealUnfold 0.7s var(--ease-gentle) both;
+}
+
+.gift-reveal-kicker {
+  font-family: var(--font-hand);
+  font-size: 1.45rem;
+  color: var(--wax-crimson);
+  margin-bottom: 4px;
+}
+
+.gift-reveal-title {
+  margin: 0 0 8px;
+  font-family: var(--font-hand);
+  font-size: clamp(2.4rem, 4.8vw, 3.3rem);
+  line-height: 1.05;
+  color: var(--ink-dark);
+}
+
+.gift-reveal-desc {
+  margin: 0 auto 22px;
+  max-width: 520px;
+  font-style: italic;
+  font-size: 1.18rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.gift-body-prose {
+  text-align: left;
+  font-size: 1.2rem;
+  line-height: 1.72;
+  color: var(--ink-dark);
+  white-space: pre-wrap;
+  padding: 16px 20px;
+  border-left: 2px solid rgba(143, 55, 49, 0.34);
+  background: rgba(255, 252, 245, 0.5);
+  margin: 14px 0;
+}
+
+.gift-album-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.gift-polaroid {
+  background: #faf6ee;
+  padding: 10px 10px 16px;
+  border: 1px solid rgba(92, 66, 44, 0.22);
+  box-shadow: 0 8px 20px rgba(28, 18, 10, 0.16);
+  transform: rotate(-1.2deg);
+}
+
+.gift-polaroid:nth-child(even) {
+  transform: rotate(1.4deg);
+}
+
+.gift-polaroid img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+}
+
+.gift-polaroid figcaption {
+  margin-top: 8px;
+  font-family: var(--font-hand);
+  font-size: 1.28rem;
+  color: var(--ink-soft);
+}
+
+.gift-code-slip {
+  margin: 18px auto;
+  padding: 18px 22px;
+  max-width: 420px;
+  border: 1.5px dashed rgba(143, 55, 49, 0.5);
+  background: rgba(255, 252, 245, 0.72);
+  border-radius: 6px;
+}
+
+.gift-code-value {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--wax-crimson);
+  user-select: all;
+}
+
+.gift-playlist-list {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0;
+  text-align: left;
+}
+
+.gift-playlist-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(92, 66, 44, 0.18);
+}
+
+.gift-playlist-list li a {
+  color: var(--wax-crimson);
+  font-family: var(--font-hand);
+  font-size: 1.35rem;
+  text-decoration: none;
+}
+
+.gift-media-frame {
+  width: 100%;
+  max-height: 360px;
+  border-radius: 6px;
+  margin: 12px 0;
+  background: #1b1512;
+}
+
+.gift-external-link {
+  display: inline-block;
+  margin: 14px 0;
+  font-family: var(--font-hand);
+  font-size: 1.9rem;
+  color: var(--wax-crimson);
+  text-decoration: none;
+  border-bottom: 2px solid rgba(143, 55, 49, 0.45);
+  padding-bottom: 2px;
+}
+
+.gift-external-link:hover {
+  color: #b14d2c;
+}
+
+/* ============================================================================
+   CHRISTMAS LETTER — Handwritten parchment note with wax seal
+   ============================================================================ */
+.letter-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(16, 12, 10, 0.62);
+  overflow-y: auto;
+  animation: fadeIn 0.6s var(--ease-gentle) both;
+}
+
+.letter-sheet {
+  width: min(640px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  border-radius: 6px 12px 8px 10px;
+  padding: clamp(32px, 6vw, 58px) clamp(26px, 5vw, 56px);
+  animation: revealUnfold 0.75s var(--ease-gentle) both;
+}
+
+.letter-date {
+  text-align: right;
+  font-style: italic;
+  color: var(--ink-faded);
+  margin-bottom: 18px;
+  font-size: 1.05rem;
+}
+
+.letter-greeting {
+  margin: 0 0 18px;
+  font-family: var(--font-hand);
+  font-size: 2.35rem;
+  color: var(--ink-dark);
+}
+
+.letter-body p {
+  margin: 0 0 16px;
+  font-size: clamp(1.15rem, 2vw, 1.32rem);
+  line-height: 1.72;
+  color: var(--ink-dark);
+  user-select: text;
+}
+
+.letter-signature-row {
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.letter-signature {
+  font-family: var(--font-hand);
+  font-size: 2.4rem;
+  color: var(--ink-dark);
+  transform: rotate(-1.5deg);
+}
+
+.wax-seal {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #b54d44, var(--wax-crimson) 62%, #5c1f1a);
+  box-shadow: 0 4px 12px rgba(40, 12, 10, 0.42), inset 0 2px 6px rgba(255, 210, 195, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f3dfd5;
+  font-family: var(--font-hand);
+  font-size: 1.55rem;
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+   ENDING SCENE — Quiet farewell over snowfall
+   ============================================================================ */
+.ending-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px;
+  background: linear-gradient(
+    to bottom,
+    rgba(16, 21, 34, 0.48),
+    rgba(16, 21, 34, 0.18) 55%,
+    rgba(16, 21, 34, 0.62)
+  );
+  overflow-y: auto;
+}
+
+.ending-headline {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: clamp(3.1rem, 7vw, 5.2rem);
+  font-weight: 600;
+  color: var(--parchment);
+  text-shadow: 0 4px 28px rgba(16, 21, 34, 0.9);
+  animation: gentleFadeUp 1.2s var(--ease-gentle) both;
+}
+
+.ending-sub {
+  margin: 8px 0 0;
+  font-family: var(--font-story);
+  font-style: italic;
+  font-size: clamp(1.3rem, 2.5vw, 1.75rem);
+  color: var(--warm-cabin-light);
+  text-shadow: 0 2px 14px rgba(16, 21, 34, 0.92);
+  animation: gentleFadeUp 1.2s var(--ease-gentle) 0.55s both;
+}
+
+.ending-brand {
+  margin: 14px 0 34px;
+  font-family: var(--font-hand);
+  font-size: 2.2rem;
+  color: rgba(220, 229, 240, 0.85);
+  text-shadow: 0 2px 14px rgba(16, 21, 34, 0.9);
+  animation: gentleFadeUp 1.2s var(--ease-gentle) 1.05s both;
+}
+
+.ending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px 28px;
+  animation: gentleFadeUp 1.1s var(--ease-gentle) 1.45s both;
+}
+
+.ending-action-link {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-hand);
+  font-size: 1.85rem;
+  color: var(--soft-snow);
+  padding: 6px 10px;
+  text-shadow: 0 2px 14px rgba(16, 21, 34, 0.95);
+  transition: color 0.24s ease, transform 0.24s ease;
+}
+
+.ending-action-link:hover,
+.ending-action-link:focus-visible {
+  color: var(--warm-cabin-light);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.ending-note-composer {
+  margin-top: 22px;
+  width: min(460px, 100%);
+  padding: 22px 26px;
+  border-radius: 8px 12px 10px 8px;
+  text-align: center;
+}
+
+.ending-note-textarea {
+  width: 100%;
+  min-height: 92px;
+  background: rgba(255, 252, 245, 0.52);
+  border: 1px solid rgba(92, 66, 44, 0.3);
+  border-radius: 4px;
+  padding: 10px 12px;
+  font-family: var(--font-story);
+  font-size: 1.12rem;
+  color: var(--ink-dark);
+  resize: vertical;
+}
+
+/* ============================================================================
+   OPTIONS & CREDITS PARCHMENT MODALS
+   ============================================================================ */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(16, 21, 34, 0.68);
+  animation: fadeIn 0.28s var(--ease-gentle) both;
+}
+
+.storybook-modal {
+  width: min(500px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  border-radius: 10px 14px 12px 9px;
+  padding: 28px 34px 26px;
+}
+
+.storybook-modal h2 {
+  margin: 0 0 18px;
+  font-family: var(--font-hand);
+  font-size: 2.7rem;
+  font-weight: 600;
+  color: var(--ink-dark);
+  text-align: center;
+}
+
+.option-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(92, 66, 44, 0.14);
+  font-size: 1.16rem;
+  color: var(--ink-dark);
+}
+
+.option-slider {
+  width: 150px;
+  accent-color: var(--wax-crimson);
+  cursor: pointer;
+}
+
+.option-select {
+  background: rgba(255, 252, 245, 0.65);
+  border: 1px solid rgba(92, 66, 44, 0.36);
+  border-radius: 4px;
+  padding: 4px 10px;
+  color: var(--ink-dark);
+  font-size: 1.05rem;
+}
+
+.option-toggle {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--wax-crimson);
+  cursor: pointer;
+}
+
+/* ============================================================================
+   KEYFRAMES
+   ============================================================================ */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes gentleFadeUp {
+  from { opacity: 0; transform: translate(-50%, 14px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.ending-headline,
+.ending-sub,
+.ending-brand,
+.ending-actions {
+  animation-name: gentleFadeUpCenter;
+}
+
+@keyframes gentleFadeUpCenter {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes gentleBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes haloPulse {
+  0%, 100% { opacity: 0.72; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+@keyframes sparkleFloat {
+  0%, 100% { transform: translateY(0) scale(0.75); opacity: 0.45; }
+  50% { transform: translateY(-14px) scale(1.15); opacity: 1; }
+}
+
+@keyframes revealUnfold {
+  from { opacity: 0; transform: translateY(18px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ============================================================================
+   RESPONSIVE MOBILE — Keep cabin visible, readable dialogue, no overflow
+   ============================================================================ */
+@media (max-width: 720px) {
+  .main-menu {
+    justify-content: flex-start;
+    padding: 58px 24px 24px;
+    background: linear-gradient(
+      to bottom,
+      rgba(16, 21, 34, 0.56) 0%,
+      rgba(16, 21, 34, 0.22) 48%,
+      transparent 75%
+    );
+  }
+
+  .menu-tagline {
+    margin-bottom: 22px;
+  }
+
+  .menu-nav {
+    gap: 4px;
+  }
+
+  .dialogue-box {
+    padding: 22px 20px 26px;
+  }
+
+  .dialogue-speaker {
+    left: 16px;
+    font-size: 1.65rem;
+  }
+
+  .corner-sound-btn {
+    top: 12px;
+    right: 12px;
+  }
+
+  .skip-cue {
+    bottom: 16px;
+    right: 18px;
+  }
+
+  .option-row {
+    flex-wrap: wrap;
+  }
+}
