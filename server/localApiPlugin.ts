@@ -839,11 +839,24 @@ export function localApiPlugin(): Plugin {
             if (!gift || gift.recipientId !== authProfileId) {
               return sendJson(res, 403, { error: 'Forbidden' });
             }
+            let changed = false;
             if (!gift.openedAt) {
               gift.status = 'opened';
               gift.openedAt = new Date().toISOString();
-              saveStore(store);
+              changed = true;
             }
+            if (
+              typeof body.unboxedFigureId === 'string' &&
+              body.unboxedFigureId.trim() &&
+              !gift.payload.unboxedFigureId
+            ) {
+              gift.payload = {
+                ...gift.payload,
+                unboxedFigureId: body.unboxedFigureId.trim().slice(0, 64),
+              };
+              changed = true;
+            }
+            if (changed) saveStore(store);
             return sendJson(res, 200, { ok: true, openedAt: gift.openedAt });
           }
 

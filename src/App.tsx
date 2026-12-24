@@ -355,19 +355,24 @@ function WrapUpExperience() {
     }
   };
 
-  const handleMarkOpened = (gift: SocialGift) => {
+  const handleMarkOpened = (gift: SocialGift, unboxedFigureId?: string) => {
     if (!recipient || recipient.isGenericFallback) return;
-    void markGiftOpened(gift.id, recipient.id, recipient.accessToken);
-    const openedIso = new Date().toISOString();
-    setRecipient((prev) =>
-      prev
-        ? {
-            ...prev,
-            gifts: prev.gifts.map((g) => (g.id === gift.id ? { ...g, openedAt: g.openedAt ?? openedIso, status: 'opened' } : g)),
-          }
-        : prev,
-    );
-    setActiveGift((prev) => (prev && prev.id === gift.id ? { ...prev, openedAt: prev.openedAt ?? openedIso, status: 'opened' } : prev));
+    void markGiftOpened(gift.id, recipient.id, recipient.accessToken, unboxedFigureId);
+    const now = gift.openedAt ?? new Date().toISOString();
+    const patchGift = (g: SocialGift): SocialGift => {
+      if (g.id !== gift.id) return g;
+      return {
+        ...g,
+        status: 'opened',
+        openedAt: now,
+        payload:
+          unboxedFigureId && !g.payload.unboxedFigureId
+            ? { ...g.payload, unboxedFigureId }
+            : g.payload,
+      };
+    };
+    setRecipient((prev) => (prev ? { ...prev, gifts: prev.gifts.map(patchGift) } : prev));
+    setActiveGift((prev) => (prev ? patchGift(prev) : prev));
   };
 
   const isInComicCutscene =
@@ -583,6 +588,7 @@ function WrapUpExperience() {
             onChimeSound={() => audio.playSfx('magic_chime')}
             onPaperSound={() => audio.playSfx('paper_rustle')}
             onFirstOpened={() => handleMarkOpened(activeGift)}
+            onBlindBoxUnboxed={(figureId) => handleMarkOpened(activeGift, figureId)}
             onBackToTree={() => setState(cameFromMyGifts ? 'MY_GIFTS' : 'GIFT_TREE')}
             onReadMessage={recipient && !cameFromMyGifts ? () => setState('LETTER') : undefined}
           />

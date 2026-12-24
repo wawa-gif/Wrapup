@@ -102,13 +102,18 @@ export async function updateUnopenedGift(
   return data.gift;
 }
 
-export async function markGiftOpened(giftId: string, recipientId: string, accessToken?: string): Promise<void> {
+export async function markGiftOpened(
+  giftId: string,
+  recipientId: string,
+  accessToken?: string,
+  unboxedFigureId?: string,
+): Promise<void> {
   try {
     const headers = await getAuthHeaders();
     await fetch('/api/mark-opened', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ giftId, recipientId, accessToken }),
+      body: JSON.stringify({ giftId, recipientId, accessToken, unboxedFigureId }),
     });
   } catch {
     // Non-blocking

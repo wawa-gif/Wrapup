@@ -1,7 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { Suspense, useRef, useState } from 'react';
 import gsap from 'gsap';
 import type { SocialGift, WrappingStyle } from '../types/recipient';
 import { formatFileSize } from './GiftAssetUploader';
+
+const BlindBox3DStage = React.lazy(() => import('./BlindBox3DStage'));
 
 interface GiftRevealOverlayProps {
   gift: SocialGift;
@@ -11,6 +13,7 @@ interface GiftRevealOverlayProps {
   onChimeSound: () => void;
   onPaperSound: () => void;
   onFirstOpened: () => void;
+  onBlindBoxUnboxed?: (figureId: string) => void;
   onBackToTree: () => void;
   onReadMessage?: () => void;
 }
@@ -39,6 +42,8 @@ function getGiftTypeLabel(type: SocialGift['giftType']): string {
       return 'A Mystery Message';
     case 'file':
       return 'A Personal Keepsake';
+    case 'blind_box':
+      return '3D Blind Box Collectible';
   }
 }
 
@@ -105,11 +110,13 @@ export const GiftRevealOverlay: React.FC<GiftRevealOverlayProps> = ({
   onChimeSound,
   onPaperSound,
   onFirstOpened,
+  onBlindBoxUnboxed,
   onBackToTree,
   onReadMessage,
 }) => {
   const alreadyOpened = Boolean(gift.openedAt);
-  const [unwrapped, setUnwrapped] = useState(alreadyOpened);
+  const isBlindBox = gift.giftType === 'blind_box';
+  const [unwrapped, setUnwrapped] = useState(alreadyOpened || isBlindBox);
   const [unwrapping, setUnwrapping] = useState(false);
   const [mysteryRevealed, setMysteryRevealed] = useState(alreadyOpened);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -211,6 +218,33 @@ export const GiftRevealOverlay: React.FC<GiftRevealOverlayProps> = ({
           </div>
           <h2 className="gift-reveal-title">{gift.title}</h2>
           {gift.description && <p className="gift-reveal-desc">{gift.description}</p>}
+
+          {gift.giftType === 'blind_box' && (
+            <Suspense
+              fallback={
+                <div className="blindbox-loading">
+                  Preparing your 3D blind box on the workbench...
+                </div>
+              }
+            >
+              <BlindBox3DStage
+                seriesId={gift.payload.blindBoxSeries}
+                fixedFigureId={gift.payload.blindBoxFigureId}
+                persistedFigureId={gift.payload.unboxedFigureId}
+                reducedMotion={reducedMotion}
+                onShakeSound={onPaperSound}
+                onOpenBoxSound={onUnwrapSound}
+                onRevealSound={onChimeSound}
+                onFigureUnboxed={(figureId) => {
+                  if (onBlindBoxUnboxed) {
+                    onBlindBoxUnboxed(figureId);
+                  } else if (!alreadyOpened) {
+                    onFirstOpened();
+                  }
+                }}
+              />
+            </Suspense>
+          )}
 
           {(gift.giftType === 'letter' || gift.giftType === 'physical_gift') && gift.payload.body && (
             <div className="gift-body-prose">{gift.payload.body}</div>

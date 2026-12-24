@@ -15,6 +15,7 @@ export default defineConfig(({ command }) => ({
       output: {
         manualChunks: {
           pixi: ['pixi.js'],
+          three: ['three'],
           gsap: ['gsap'],
           howler: ['howler'],
           supabase: ['@supabase/supabase-js'],

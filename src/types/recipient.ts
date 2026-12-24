@@ -11,7 +11,10 @@ export type GiftType =
   | 'external_link'
   | 'physical_gift'
   | 'mystery'
-  | 'file';
+  | 'file'
+  | 'blind_box';
+
+export type BlindBoxSeriesId = 'hirono_in_between' | 'fuggler_alley_cat' | 'fuggler_classic';
 
 export type WrappingPattern = 'solid' | 'stars' | 'stripes' | 'snowflake' | 'twine';
 
@@ -62,6 +65,9 @@ export interface GiftPayloadData {
   deliveryNote?: string;
   photos?: PhotoItem[];
   mediaUrl?: string;
+  blindBoxSeries?: BlindBoxSeriesId;
+  blindBoxFigureId?: string;
+  unboxedFigureId?: string;
 }
 
 /** Normalized social gift returned to verified recipients or senders. */

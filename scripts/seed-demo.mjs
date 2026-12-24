@@ -390,7 +390,166 @@ function main() {
     }
   }
 
-  // 6. Upsert 1 sample visitor note for /admin Inbox
+  // 6. Seed custom Santa dialogue, 1 3D blind box each & local invite links
+  //    for Chelsea, Raeka, Paul, and Ram (zero pre-made letters — upload your own in /admin).
+  const removedSeedGiftIds = new Set([
+    '33333333-3333-4333-8333-333333331101', // old generated letter for Chelsea
+    '33333333-3333-4333-8333-333333331201', // old generated letter for Raeka
+    '33333333-3333-4333-8333-333333331203', // old extra Hirono for Raeka
+    '33333333-3333-4333-8333-333333331301', // old generated letter for Paul
+    '33333333-3333-4333-8333-333333331303', // old extra Hirono for Paul
+    '33333333-3333-4333-8333-333333331401', // old generated letter for Ram
+  ]);
+  store.gifts = store.gifts.filter((g) => !removedSeedGiftIds.has(g.id));
+
+  const friendsSeed = [
+    {
+      profileId: '11111111-1111-4111-8111-111111111101',
+      displayName: 'Chelsea',
+      inviteId: '55555555-5555-4555-8555-555555551101',
+      inviteToken: 'wrapup-chelsea-2026',
+      dialogue: [
+        { id: '44444444-4444-4444-8444-444444441101', text: 'Ah, [Name]! All the way from China, and you still made it to the cabin tonight!', expression: 'delighted' },
+        { id: '44444444-4444-4444-8444-444444441102', text: 'Different skyline, different winter air — yet the same stars shining over all of us.', expression: 'fond' },
+        { id: '44444444-4444-4444-8444-444444441103', text: 'Someone tucked a very special Hirono blind box under the pine for you.', expression: 'warm' },
+      ],
+      gifts: [
+        {
+          id: '33333333-3333-4333-8333-333333331102',
+          title: 'Hirono: In Between Places (3D Blind Box)',
+          description: 'Shake, tear, and unbox your own little traveler.',
+          message: "Since I can't hand you a real blind box right now, here is a tiny 3D one to shake and open tonight.",
+          giftType: 'blind_box',
+          payload: { blindBoxSeries: 'hirono_in_between' },
+          wrappingStyle: 'snowflake',
+          paperColor: '#2B3B4E',
+          ribbonColor: '#D9A86C',
+        },
+      ],
+    },
+    {
+      profileId: '11111111-1111-4111-8111-111111111102',
+      displayName: 'Raeka',
+      inviteId: '55555555-5555-4555-8555-555555551201',
+      inviteToken: 'wrapup-raeka-2026',
+      dialogue: [
+        { id: '44444444-4444-4444-8444-444444441201', text: 'Oh, [Name]! Did you bring some of that calm Ilocos breeze with you?', expression: 'delighted' },
+        { id: '44444444-4444-4444-8444-444444441202', text: 'Hope province life is giving you slow mornings, good food, and quiet nights.', expression: 'fond' },
+        { id: '44444444-4444-4444-8444-444444441203', text: 'Someone left a cheeky little Fuggler Alley Cat blind box waiting for you by the tree!', expression: 'warm' },
+      ],
+      gifts: [
+        {
+          id: '33333333-3333-4333-8333-333333331202',
+          title: 'Fuggler: Alley Cat (3D Blind Box)',
+          description: 'Fuzzy, crooked-toothed, and full of mischief.',
+          message: 'Shake the box first — then rip open the foil to meet your Alley Cat gremlin!',
+          giftType: 'blind_box',
+          payload: { blindBoxSeries: 'fuggler_alley_cat' },
+          wrappingStyle: 'twine',
+          paperColor: '#8B6B47',
+          ribbonColor: '#E07A3F',
+        },
+      ],
+    },
+    {
+      profileId: '11111111-1111-4111-8111-111111111103',
+      displayName: 'Paul',
+      inviteId: '55555555-5555-4555-8555-555555551301',
+      inviteToken: 'wrapup-paul-2026',
+      dialogue: [
+        { id: '44444444-4444-4444-8444-444444441301', text: 'Ho, ho, ho! Well, well — look who finally paused his game to knock!', expression: 'delighted' },
+        { id: '44444444-4444-4444-8444-444444441302', text: 'Let me guess... either mid-match, or quietly missing Raeka a little extra tonight?', expression: 'thinking' },
+        { id: '44444444-4444-4444-8444-444444441303', text: 'Hold the queue for a minute, Pao — your matching Fuggler blind box is right under the tree.', expression: 'warm' },
+      ],
+      gifts: [
+        {
+          id: '33333333-3333-4333-8333-333333331302',
+          title: 'Fuggler: Alley Cat (3D Blind Box)',
+          description: 'Matching Alley Cat pull with Raeka!',
+          message: 'Shake, tear, and compare pulls with Raeka.',
+          giftType: 'blind_box',
+          payload: { blindBoxSeries: 'fuggler_alley_cat' },
+          wrappingStyle: 'twine',
+          paperColor: '#8B6B47',
+          ribbonColor: '#E07A3F',
+        },
+      ],
+    },
+    {
+      profileId: '11111111-1111-4111-8111-111111111104',
+      displayName: 'Ram',
+      inviteId: '55555555-5555-4555-8555-555555551401',
+      inviteToken: 'wrapup-ram-2026',
+      dialogue: [
+        { id: '44444444-4444-4444-8444-444444441401', text: 'Whoa there, [Name]! Did you just sprint straight out of a Roblox server into my cabin?', expression: 'surprised' },
+        { id: '44444444-4444-4444-8444-444444441402', text: "Promise old Santa you'll drink some water and get real sleep tonight, alright?", expression: 'fond' },
+        { id: '44444444-4444-4444-8444-444444441403', text: 'Someone left a chaotic little Fuggler blind box here with your name all over it.', expression: 'delighted' },
+      ],
+      gifts: [
+        {
+          id: '33333333-3333-4333-8333-333333331402',
+          title: 'Fuggler: Classic Mischief (3D Blind Box)',
+          description: 'A goofy plush gremlin to guard your desk while you sleep.',
+          message: 'Shake, tear open the foil, and meet your chaotic little buddy.',
+          giftType: 'blind_box',
+          payload: { blindBoxSeries: 'fuggler_classic' },
+          wrappingStyle: 'twine',
+          paperColor: '#6D5440',
+          ribbonColor: '#78B06E',
+        },
+      ],
+    },
+  ];
+
+  for (const friend of friendsSeed) {
+    friend.dialogue.forEach((d, idx) => {
+      upsertById(store.dialogue, {
+        id: d.id,
+        recipientId: friend.profileId,
+        giftId: null,
+        dialogueText: d.text,
+        sequenceOrder: idx + 1,
+        expression: d.expression,
+      });
+    });
+
+    friend.gifts.forEach((g, idx) => {
+      upsertById(store.gifts, {
+        id: g.id,
+        senderId: localUserProfile?.id ?? null,
+        recipientId: friend.profileId,
+        title: g.title,
+        description: g.description,
+        message: g.message,
+        giftType: g.giftType,
+        payload: g.payload,
+        wrappingStyle: g.wrappingStyle,
+        paperColor: g.paperColor,
+        ribbonColor: g.ribbonColor,
+        isAnonymous: false,
+        pinHash: null,
+        status: 'wrapped',
+        deliveryDate: null,
+        createdAt: new Date(Date.now() - 1000 * 60 * (40 - idx * 5)).toISOString(),
+        openedAt: null,
+        updatedAt: now,
+      });
+    });
+
+    upsertById(store.invitations, {
+      id: friend.inviteId,
+      giftId: friend.gifts[0].id,
+      recipientId: friend.profileId,
+      invitationType: 'profile_claim',
+      tokenHash: hashInviteToken(friend.inviteToken),
+      rawTokenHint: friend.inviteToken,
+      expiresAt: null,
+      claimedAt: null,
+      createdAt: now,
+    });
+  }
+
+  // 7. Upsert 1 sample visitor note for /admin Inbox
   upsertById(store.messages, {
     id: '66666666-6666-4666-8666-666666666601',
     recipientId: DEMO_PROFILE_ID,
@@ -401,17 +560,17 @@ function main() {
 
   fs.writeFileSync(DATA_FILE, JSON.stringify(store, null, 2), 'utf8');
 
-  console.log('WrapUp local demo seeded into .wrapup-local-data.json');
+  console.log('WrapUp local demo & friend gifts seeded into .wrapup-local-data.json');
   console.log(`  • Demo Invite Link : http://localhost:5173/?invite=${DEMO_INVITE_TOKEN}`);
   console.log(`  • Demo Name / PIN  : "Demo" (or Sample / Guest) + PIN ${DEMO_PIN}`);
-  console.log(`  • Demo Gifts       : 3 (Letter, Anonymous Playlist, Mystery Riddle)`);
+  console.log(`  • Chelsea (China)  : http://localhost:5173/?invite=wrapup-chelsea-2026 (Hirono)`);
+  console.log(`  • Raeka (Ilocos)   : http://localhost:5173/?invite=wrapup-raeka-2026 (Fuggler Alley Cat)`);
+  console.log(`  • Paul (Gaming)    : http://localhost:5173/?invite=wrapup-paul-2026 (Fuggler Alley Cat)`);
+  console.log(`  • Ram (Roblox/Rest): http://localhost:5173/?invite=wrapup-ram-2026 (Fuggler Classic)`);
   if (localUserProfile) {
-    console.log(
-      `  • Signed-in User   : ${localUserProfile.displayName} (2 received gifts + 2 sent gifts in My Gifts)`,
-    );
+    console.log(`  • Signed-in User   : ${localUserProfile.displayName} (2 sample received gifts)`);
   }
   console.log('  • Admin Workshop   : http://localhost:5173/admin (passcode: northpole)');
-  console.log('  • Initial 4 (Chelsea, Raeka, Paul, Ram): untouched (zero hardcoded gifts)');
 }
 
 main();

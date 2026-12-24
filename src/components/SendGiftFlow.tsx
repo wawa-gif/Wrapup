@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { createSocialGift, lookupRecipientSafe } from '../services/recipientApi';
-import type { GiftType, SendGiftDraft, WrappingPattern } from '../types/recipient';
+import { ALL_BLIND_BOX_SERIES, getBlindBoxSeries } from '../systems/blindBoxCatalog';
+import type { BlindBoxSeriesId, GiftType, SendGiftDraft, WrappingPattern } from '../types/recipient';
 import { GiftAssetUploader } from './GiftAssetUploader';
 import { GiftBoxSvg } from './GiftRevealOverlay';
 
@@ -23,6 +24,7 @@ const GIFT_TYPES: Array<{ value: GiftType; label: string }> = [
   { value: 'physical_gift', label: 'Physical Gift Announcement' },
   { value: 'mystery', label: 'Mystery Message' },
   { value: 'file', label: 'Uploaded File / Any Keepsake' },
+  { value: 'blind_box', label: '3D Blind Box (Hirono / Fuggler)' },
 ];
 
 export const SendGiftFlow: React.FC<SendGiftFlowProps> = ({
@@ -322,6 +324,55 @@ export const SendGiftFlow: React.FC<SendGiftFlowProps> = ({
                     value={draft.payload.externalLabel ?? ''}
                     onChange={(e) => setDraft({ ...draft, payload: { ...draft.payload, externalLabel: e.target.value } })}
                   />
+                </div>
+              </div>
+            )}
+
+            {draft.giftType === 'blind_box' && (
+              <div className="room-grid-2">
+                <div className="room-field">
+                  <label>Blind Box Series</label>
+                  <select
+                    value={draft.payload.blindBoxSeries ?? 'hirono_in_between'}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        payload: {
+                          ...draft.payload,
+                          blindBoxSeries: e.target.value as BlindBoxSeriesId,
+                          blindBoxFigureId: undefined,
+                        },
+                      })
+                    }
+                  >
+                    {ALL_BLIND_BOX_SERIES.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.displayTitle}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="room-field">
+                  <label>Figure Inside</label>
+                  <select
+                    value={draft.payload.blindBoxFigureId ?? ''}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        payload: {
+                          ...draft.payload,
+                          blindBoxFigureId: e.target.value || undefined,
+                        },
+                      })
+                    }
+                  >
+                    <option value="">Mystery Pull (random rarity odds)</option>
+                    {getBlindBoxSeries(draft.payload.blindBoxSeries).figures.map((fig) => (
+                      <option key={fig.id} value={fig.id}>
+                        {fig.name} ({fig.rarity})
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             )}

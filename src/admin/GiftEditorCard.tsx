@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { GiftAssetUploader } from '../components/GiftAssetUploader';
-import type { GiftAsset, GiftType, PlaylistTrack, SocialGift, WrappingPattern } from '../types/recipient';
+import { ALL_BLIND_BOX_SERIES, getBlindBoxSeries } from '../systems/blindBoxCatalog';
+import type { BlindBoxSeriesId, GiftAsset, GiftType, PlaylistTrack, SocialGift, WrappingPattern } from '../types/recipient';
 
 interface GiftEditorCardProps {
   gift: SocialGift;
@@ -36,6 +37,7 @@ const GIFT_TYPES: Array<{ value: GiftType; label: string }> = [
   { value: 'physical_gift', label: 'Physical Gift Announcement' },
   { value: 'mystery', label: 'Mystery Message' },
   { value: 'file', label: 'Uploaded File / Any Keepsake' },
+  { value: 'blind_box', label: '3D Blind Box (Hirono / Fuggler)' },
 ];
 
 export const GiftEditorCard: React.FC<GiftEditorCardProps> = ({
@@ -192,6 +194,55 @@ export const GiftEditorCard: React.FC<GiftEditorCardProps> = ({
             placeholder="https://... (or upload your file below)"
             onChange={(e) => setDraft({ ...draft, payload: { ...draft.payload, mediaUrl: e.target.value } })}
           />
+        </div>
+      )}
+
+      {draft.giftType === 'blind_box' && (
+        <div className="admin-grid-2">
+          <div className="admin-field">
+            <label>Blind Box Series</label>
+            <select
+              value={draft.payload.blindBoxSeries ?? 'hirono_in_between'}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  payload: {
+                    ...draft.payload,
+                    blindBoxSeries: e.target.value as BlindBoxSeriesId,
+                    blindBoxFigureId: undefined,
+                  },
+                })
+              }
+            >
+              {ALL_BLIND_BOX_SERIES.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.displayTitle}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="admin-field">
+            <label>Figure Inside</label>
+            <select
+              value={draft.payload.blindBoxFigureId ?? ''}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  payload: {
+                    ...draft.payload,
+                    blindBoxFigureId: e.target.value || undefined,
+                  },
+                })
+              }
+            >
+              <option value="">Mystery Pull (random rarity odds)</option>
+              {getBlindBoxSeries(draft.payload.blindBoxSeries).figures.map((fig) => (
+                <option key={fig.id} value={fig.id}>
+                  {fig.name} ({fig.rarity})
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       )}
 
