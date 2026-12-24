@@ -6,6 +6,7 @@ interface EndingOverlayProps {
   recipient: PublicRecipientPayload;
   onRevisitGift: () => void;
   onReadLetter: () => void;
+  onReplayCutscene?: () => void;
   onReturnToMenu: () => void;
 }
 
@@ -13,6 +14,7 @@ export const EndingOverlay: React.FC<EndingOverlayProps> = ({
   recipient,
   onRevisitGift,
   onReadLetter,
+  onReplayCutscene,
   onReturnToMenu,
 }) => {
   const [composerOpen, setComposerOpen] = useState(false);
@@ -57,6 +59,11 @@ export const EndingOverlay: React.FC<EndingOverlayProps> = ({
         <button type="button" className="ending-action-link" onClick={() => setComposerOpen((v) => !v)}>
           Leave a note
         </button>
+        {onReplayCutscene && (
+          <button type="button" className="ending-action-link" onClick={onReplayCutscene}>
+            Replay cutscene
+          </button>
+        )}
         <button type="button" className="ending-action-link" onClick={onReturnToMenu}>
           Main menu
         </button>

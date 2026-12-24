@@ -2,11 +2,16 @@ import type { DialogueLine, NarrativeState } from '../types/narrative';
 import type { PublicRecipientPayload } from '../types/recipient';
 
 export const NARRATIVE_TRANSITIONS: Record<NarrativeState, NarrativeState[]> = {
-  MAIN_MENU: ['WALKING', 'MY_GIFTS', 'PERSONALIZED_DIALOGUE', 'SEND_GIFT_INTRO'],
-  WALKING: ['ARRIVAL', 'MAIN_MENU'],
-  ARRIVAL: ['ENTERING_CABIN', 'MAIN_MENU'],
-  ENTERING_CABIN: ['SANTA_INTRO', 'SEND_GIFT_INTRO', 'MAIN_MENU'],
-  SANTA_INTRO: ['NAME_INPUT', 'GIFT_TREE', 'PERSONALIZED_DIALOGUE', 'MAIN_MENU'],
+  MAIN_MENU: ['WALKING', 'MY_GIFTS', 'PERSONALIZED_DIALOGUE', 'SEND_GIFT_INTRO', 'DOOR_OPENING'],
+  WALKING: ['CABIN_ARRIVAL', 'MAIN_MENU'],
+  CABIN_ARRIVAL: ['DOOR_OPENING', 'CABIN_INTERIOR', 'MAIN_MENU'],
+  DOOR_OPENING: ['PEEKING_INSIDE', 'CABIN_INTERIOR', 'MAIN_MENU'],
+  PEEKING_INSIDE: ['SANTA_REVEAL', 'CABIN_INTERIOR', 'MAIN_MENU'],
+  SANTA_REVEAL: ['SANTA_NOTICES_PLAYER', 'CABIN_INTERIOR', 'MAIN_MENU'],
+  SANTA_NOTICES_PLAYER: ['PLAYER_INVITED_INSIDE', 'CABIN_INTERIOR', 'MAIN_MENU'],
+  PLAYER_INVITED_INSIDE: ['CABIN_INTERIOR', 'MAIN_MENU'],
+  CABIN_INTERIOR: ['SANTA_DIALOGUE', 'SEND_GIFT_INTRO', 'MAIN_MENU'],
+  SANTA_DIALOGUE: ['NAME_INPUT', 'GIFT_TREE', 'PERSONALIZED_DIALOGUE', 'DOOR_OPENING', 'MAIN_MENU'],
   SEND_GIFT_INTRO: ['SEND_GIFT_FLOW', 'MAIN_MENU'],
   SEND_GIFT_FLOW: ['MAIN_MENU', 'SEND_GIFT_INTRO'],
   MY_GIFTS: ['GIFT_REVEAL', 'LETTER', 'SEND_GIFT_FLOW', 'MAIN_MENU'],
@@ -16,7 +21,7 @@ export const NARRATIVE_TRANSITIONS: Record<NarrativeState, NarrativeState[]> = {
   GIFT_TREE: ['GIFT_REVEAL', 'LETTER', 'ENDING', 'MAIN_MENU'],
   GIFT_REVEAL: ['GIFT_TREE', 'LETTER', 'MY_GIFTS', 'ENDING', 'MAIN_MENU'],
   LETTER: ['GIFT_TREE', 'GIFT_REVEAL', 'MY_GIFTS', 'ENDING', 'MAIN_MENU'],
-  ENDING: ['GIFT_TREE', 'GIFT_REVEAL', 'LETTER', 'MY_GIFTS', 'MAIN_MENU'],
+  ENDING: ['GIFT_TREE', 'GIFT_REVEAL', 'LETTER', 'MY_GIFTS', 'DOOR_OPENING', 'MAIN_MENU'],
 };
 
 export function canTransition(from: NarrativeState, to: NarrativeState): boolean {
@@ -29,6 +34,16 @@ export const ARRIVAL_LINE: DialogueLine = {
   expression: 'surprised',
   variant: 'muffled',
 };
+
+export const CUTSCENE_SANTA_NOTICES_LINES: DialogueLine[] = [
+  { speaker: 'Santa', text: 'Oh?', expression: 'surprised' },
+  { speaker: 'Santa', text: 'I thought I heard someone outside.', expression: 'warm' },
+];
+
+export const CUTSCENE_INVITATION_LINES: DialogueLine[] = [
+  { speaker: 'Santa', text: "Don't be shy, little traveler.", expression: 'fond' },
+  { speaker: 'Santa', text: "Come in. It's much warmer in here.", expression: 'delighted' },
+];
 
 export const SANTA_INTRO_LINES: DialogueLine[] = [
   { speaker: 'Santa', text: 'Ho, ho, ho! Come in, come in.', expression: 'delighted' },

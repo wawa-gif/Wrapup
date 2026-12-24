@@ -319,6 +319,145 @@
 }
 
 /* ============================================================================
+   COMIC-PANEL ENTRANCE CUTSCENE (Until Then Animated Graphic Novel Style)
+   ============================================================================ */
+.comic-cutscene-root {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.comic-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, #19253d 0%, #0b101b 78%);
+  transition: background 1.2s var(--ease-gentle);
+}
+
+.comic-backdrop.warm {
+  background: radial-gradient(ellipse at 45% 52%, #472819 0%, #160f0d 82%);
+}
+
+.comic-panel {
+  position: absolute;
+  background: #0c0e14;
+  border: 5px solid #f0ebdf;
+  box-shadow:
+    0 0 0 3px #1e1410,
+    0 24px 64px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.16s ease-out;
+}
+
+.comic-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.comic-pixel-stack {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0c0e14;
+}
+
+.comic-pixel-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Panel 01 — Narrow vertical strip left */
+.comic-panel.panel-01 {
+  width: min(320px, 34vw);
+  aspect-ratio: 360 / 560;
+  left: clamp(6%, 16vw, 24%);
+  top: 50%;
+  margin-top: min(-250px, -26vh);
+}
+
+/* Panel 02 — Tilted close-up overlapping right of Panel 01 */
+.comic-panel.panel-02 {
+  width: min(460px, 46vw);
+  aspect-ratio: 500 / 420;
+  right: clamp(5%, 14vw, 22%);
+  top: 50%;
+  margin-top: min(-195px, -21vh);
+}
+
+/* Panel 03 — Wide horizontal cabin perspective reveal */
+.comic-panel.panel-03 {
+  width: min(920px, 88vw);
+  aspect-ratio: 920 / 460;
+  left: 50%;
+  top: 46%;
+  margin-left: calc(min(920px, 88vw) / -2);
+  margin-top: calc(min(920px, 88vw) * 0.25 * -1);
+}
+
+/* Panel 04 — Compact realization eye strip popping over lower-right */
+.comic-panel.panel-04 {
+  width: min(470px, 56vw);
+  aspect-ratio: 560 / 190;
+  right: clamp(4%, 9vw, 13%);
+  bottom: clamp(10%, 14vh, 18%);
+  z-index: 4;
+}
+
+.comic-thought {
+  position: fixed;
+  right: clamp(6%, 12vw, 17%);
+  bottom: clamp(26%, 32vh, 38%);
+  z-index: 5;
+  opacity: 0;
+  font-family: var(--font-hand);
+  font-size: clamp(1.85rem, 3.2vw, 2.55rem);
+  color: #fff6e6;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.92), 0 0 22px rgba(232, 186, 124, 0.45);
+  pointer-events: none;
+}
+
+/* Fullscreen living illustrations (Panels 05 & 06) */
+.comic-panel-full {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #140e0c;
+  transition: transform 0.2s ease-out;
+}
+
+.comic-panel-full .comic-svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+}
+
+.comic-skip {
+  z-index: 36;
+  bottom: clamp(22px, 4vh, 36px);
+  right: clamp(20px, 3vw, 34px);
+}
+
+/* ============================================================================
    UNTIL THEN CLOSE-UP CUTSCENE STAGE (Shallow DOF + Bokeh + Pixel Portrait)
    ============================================================================ */
 .cutscene-stage {
@@ -332,15 +471,111 @@
 
 .cutscene-dof-backdrop {
   position: absolute;
-  inset: -12px;
+  inset: -18px;
   background: radial-gradient(
     ellipse at 32% 62%,
-    rgba(217, 140, 85, 0.2) 0%,
-    rgba(16, 21, 34, 0.56) 62%,
-    rgba(10, 14, 24, 0.78) 100%
+    rgba(217, 140, 85, 0.24) 0%,
+    rgba(16, 21, 34, 0.54) 62%,
+    rgba(10, 14, 24, 0.8) 100%
   );
-  backdrop-filter: blur(7px) brightness(0.76) saturate(1.1);
-  -webkit-backdrop-filter: blur(7px) brightness(0.76) saturate(1.1);
+  backdrop-filter: blur(8px) brightness(0.74) saturate(1.12);
+  -webkit-backdrop-filter: blur(8px) brightness(0.74) saturate(1.12);
+  transition: transform 0.22s ease-out;
+}
+
+.cutscene-light-shaft {
+  position: absolute;
+  left: -8%;
+  top: -12%;
+  width: 58%;
+  height: 130%;
+  background: linear-gradient(
+    118deg,
+    rgba(255, 214, 140, 0.22) 0%,
+    rgba(232, 186, 124, 0.08) 42%,
+    transparent 74%
+  );
+  transform: rotate(-10deg);
+  pointer-events: none;
+}
+
+.cutscene-light-shaft.cool {
+  left: 36%;
+  width: 34%;
+  background: linear-gradient(
+    128deg,
+    rgba(141, 170, 205, 0.14) 0%,
+    rgba(72, 101, 139, 0.05) 48%,
+    transparent 74%
+  );
+}
+
+.cutscene-subject-plane {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.18s ease-out;
+}
+
+.cutscene-motes-plane {
+  position: absolute;
+  inset: -16px;
+  pointer-events: none;
+  transition: transform 0.14s ease-out;
+}
+
+.cutscene-mote {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 236, 188, 0.92), transparent 72%);
+  filter: blur(1px);
+  animation: moteFloat 6.5s ease-in-out infinite;
+}
+
+/* Plane 4: Softly blurred foreground lens-occlusion silhouettes (1.1a.png depth feel) */
+.cutscene-fg-plane {
+  position: absolute;
+  inset: -24px;
+  pointer-events: none;
+  transition: transform 0.12s ease-out;
+}
+
+.cutscene-fg-cocoa {
+  position: absolute;
+  left: -12px;
+  bottom: -18px;
+  width: clamp(140px, 18vw, 240px);
+  height: clamp(72px, 11vh, 118px);
+  border-radius: 42% 58% 0 0;
+  background: radial-gradient(circle at 60% 24%, rgba(232, 186, 124, 0.2), rgba(26, 16, 12, 0.88) 58%);
+  filter: blur(10px);
+  opacity: 0.72;
+}
+
+.cutscene-fg-pine {
+  position: absolute;
+  right: -18px;
+  bottom: -24px;
+  width: clamp(160px, 22vw, 290px);
+  height: clamp(84px, 13vh, 136px);
+  border-radius: 64% 36% 0 0;
+  background: radial-gradient(circle at 38% 36%, rgba(44, 88, 62, 0.56), rgba(14, 24, 20, 0.92) 64%);
+  filter: blur(11px);
+  opacity: 0.78;
+}
+
+.cutscene-vertical-gradient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(10, 14, 24, 0.36) 0%,
+    transparent 20%,
+    transparent 76%,
+    rgba(10, 14, 24, 0.52) 100%
+  );
 }
 
 .cutscene-bokeh {
@@ -365,15 +600,25 @@
 
 .cutscene-portrait-wrap {
   position: absolute;
-  left: clamp(4%, 9vw, 15%);
-  bottom: clamp(0px, 2vh, 20px);
-  height: clamp(58vh, 78vh, 88vh);
-  aspect-ratio: 192 / 168;
+  left: clamp(3%, 8vw, 14%);
+  bottom: clamp(0px, 1vh, 16px);
+  height: clamp(62vh, 81vh, 90vh);
+  aspect-ratio: 224 / 196;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   transform-origin: center bottom;
+  transition: transform 0.55s var(--ease-gentle), left 0.6s var(--ease-gentle), height 0.6s var(--ease-gentle);
   animation: portraitBreathe 3.8s ease-in-out infinite, portraitEnter 0.65s var(--ease-gentle) both;
+}
+
+.shot-ledger .cutscene-portrait-wrap {
+  left: clamp(1%, 5vw, 10%);
+  height: clamp(64vh, 84vh, 92vh);
+}
+
+.cutscene-portrait-wrap.expr-delighted {
+  filter: brightness(1.04);
 }
 
 .cutscene-portrait-wrap.still {
@@ -403,6 +648,13 @@
   left: clamp(320px, 50vw, 720px);
   top: clamp(18%, 27vh, 36%);
   width: min(460px, calc(100vw - 44px));
+}
+
+/* Positioned upper-left of Santa in Panel 06 two-shot (tail points right/down to Santa) */
+.speech-bubble-anchor.cutscene-right {
+  left: clamp(24%, 38vw, 48%);
+  top: clamp(14%, 20vh, 27%);
+  width: min(390px, calc(100vw - 44px));
 }
 
 /* Positioned cleanly above the cabin door when muffled outside */
@@ -443,6 +695,18 @@
   border-top: 9px solid transparent;
   border-bottom: 9px solid transparent;
   border-right: 14px solid #07090e;
+}
+
+.speech-bubble.cutscene-right::before {
+  content: '';
+  position: absolute;
+  right: 36px;
+  bottom: -13px;
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 14px solid #07090e;
 }
 
 .speech-bubble.outdoor-door::before {
@@ -1467,6 +1731,11 @@
   50% { transform: translateY(-16px) scale(1.08); opacity: 0.56; }
 }
 
+@keyframes moteFloat {
+  0%, 100% { transform: translate(0, 0); opacity: 0.25; }
+  50% { transform: translate(14px, -22px); opacity: 0.85; }
+}
+
 /* ============================================================================
    RESPONSIVE MOBILE
    ============================================================================ */
@@ -1499,7 +1768,8 @@
     animation: portraitEnter 0.4s var(--ease-gentle) both;
   }
 
-  .speech-bubble-anchor.cutscene {
+  .speech-bubble-anchor.cutscene,
+  .speech-bubble-anchor.cutscene-right {
     left: 50%;
     top: 12vh;
     transform: translateX(-50%);
@@ -1508,8 +1778,10 @@
     justify-content: center;
   }
 
-  .speech-bubble.cutscene::before {
+  .speech-bubble.cutscene::before,
+  .speech-bubble.cutscene-right::before {
     left: 50%;
+    right: auto;
     bottom: -13px;
     transform: translateX(-50%);
     border-right: 9px solid transparent;
@@ -1525,5 +1797,34 @@
 
   .option-row {
     flex-wrap: wrap;
+  }
+
+  .comic-panel.panel-01 {
+    width: 60vw;
+    left: 6vw;
+    margin-top: -32vh;
+  }
+
+  .comic-panel.panel-02 {
+    width: 78vw;
+    right: 6vw;
+    margin-top: -16vh;
+  }
+
+  .comic-panel.panel-03 {
+    width: 94vw;
+    margin-left: -47vw;
+    top: 40%;
+  }
+
+  .comic-panel.panel-04 {
+    width: 84vw;
+    right: 8vw;
+    bottom: 18vh;
+  }
+
+  .comic-thought {
+    right: 12vw;
+    bottom: 33vh;
   }
 }

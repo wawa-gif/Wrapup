@@ -5,6 +5,7 @@ interface OptionsModalProps {
   preferences: UserPreferences;
   onUpdate: <K extends keyof UserPreferences>(key: K, value: UserPreferences[K]) => void;
   onClose: () => void;
+  onReplayCutscene?: () => void;
   onReturnToMenu: () => void;
   showReturnToMenu: boolean;
 }
@@ -13,6 +14,7 @@ export const OptionsModal: React.FC<OptionsModalProps> = ({
   preferences,
   onUpdate,
   onClose,
+  onReplayCutscene,
   onReturnToMenu,
   showReturnToMenu,
 }) => {
@@ -118,6 +120,11 @@ export const OptionsModal: React.FC<OptionsModalProps> = ({
         </div>
 
         <div className="parchment-actions" style={{ marginTop: 24 }}>
+          {onReplayCutscene && (
+            <button type="button" className="ink-action-btn" onClick={onReplayCutscene}>
+              Replay cutscene
+            </button>
+          )}
           {showReturnToMenu && (
             <button
               type="button"

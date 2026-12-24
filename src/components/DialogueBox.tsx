@@ -5,7 +5,7 @@ import type { DialogueLine, TextSpeed } from '../types/narrative';
 interface DialogueBoxProps {
   line: DialogueLine;
   textSpeed: TextSpeed;
-  placement?: 'cutscene' | 'outdoor-door';
+  placement?: 'cutscene' | 'cutscene-right' | 'outdoor-door';
   onBlip?: () => void;
   onTypingChange?: (isTyping: boolean) => void;
   onAdvance: () => void;

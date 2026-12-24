@@ -2,7 +2,7 @@ import { Application, Graphics } from 'pixi.js';
 import { PIXEL_H, PIXEL_W } from '../animations/pixelArtTextures';
 import { crossfadeScenes } from '../animations/transitions';
 import type { SantaExpression } from '../types/narrative';
-import { CabinInteriorScene } from './CabinInteriorScene';
+import { CabinInteriorScene, type CabinCameraShot, type CabinEntranceOptions } from './CabinInteriorScene';
 import { OutdoorScene } from './OutdoorScene';
 
 export class SceneManager {
@@ -132,9 +132,15 @@ export class SceneManager {
 
   public async transitionToCabin(): Promise<void> {
     this.active = 'interior';
-    await crossfadeScenes(this.outdoor.container, this.interior.container, this.fadeOverlay, this.reducedMotion ? 0.45 : 1.2);
-    this.interior.resetCamera();
-    this.interior.pulseCameraGentle(1.035);
+    await crossfadeScenes(this.outdoor.container, this.interior.container, this.fadeOverlay, this.reducedMotion ? 0.45 : 1.0);
+  }
+
+  public playCabinEntrance(options: CabinEntranceOptions): void {
+    this.interior.playEntranceCutscene(options);
+  }
+
+  public skipCabinEntrance(onComplete: () => void): void {
+    this.interior.skipEntrance(onComplete);
   }
 
   public async transitionToCabinImmediate(): Promise<void> {
@@ -143,6 +149,7 @@ export class SceneManager {
     this.interior.container.visible = true;
     this.interior.container.alpha = 1;
     this.fadeOverlay.alpha = 0;
+    this.interior.placeTravelerOnRug();
     this.interior.resetCamera();
   }
 
@@ -154,6 +161,10 @@ export class SceneManager {
 
   public setSantaExpression(expr: SantaExpression): void {
     this.interior.setExpression(expr);
+  }
+
+  public setCabinShot(shot: CabinCameraShot): void {
+    this.interior.setCameraShot(shot);
   }
 
   public destroy(): void {

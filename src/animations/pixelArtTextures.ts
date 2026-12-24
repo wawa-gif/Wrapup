@@ -507,6 +507,15 @@ export interface PixelCabinTextures {
   warmGlow: Texture;
   sparkle: Texture;
   snowDot: Texture;
+  lightShafts: Texture;
+  foregroundProps: Texture;
+  dustMote: Texture;
+  interiorDoorFrame: Texture;
+  interiorDoorLeaf: Texture;
+  coldDoorGlow: Texture;
+  travelerWalkFrames: Texture[];
+  travelerIdle: Texture;
+  wonderSpark: Texture;
 }
 
 export function createPixelCabinTextures(): PixelCabinTextures {
@@ -585,7 +594,6 @@ export function createPixelCabinTextures(): PixelCabinTextures {
 
   // Back frosty window showing cold blue winter night (x:160, y:42, w:74, h:70)
   const wx = 160, wy = 42, ww = 74, wh = 70;
-  drawDitherBand(bCtx, ww, wy, wy + wh, '#101522', '#2b4469');
   // Paint window sky explicitly inside bounds
   for (let y = 0; y < wh; y++) {
     for (let x = 0; x < ww; x++) {
@@ -760,6 +768,137 @@ export function createPixelCabinTextures(): PixelCabinTextures {
   const [sdC, sdCtx] = makeCanvas(2, 2);
   px(sdCtx, 0, 0, 2, 2, '#dce5f0');
 
+  // --- 8. 2.5D Volumetric light shafts & ambient occlusion wash ---
+  const [lsC, lsCtx] = makeCanvas(PIXEL_W, PIXEL_H);
+  // Subtle ambient occlusion along wall/floor seam & ceiling beams
+  const ceilAo = lsCtx.createLinearGradient(0, 12, 0, 52);
+  ceilAo.addColorStop(0, 'rgba(10,7,6,0.46)');
+  ceilAo.addColorStop(1, 'rgba(10,7,6,0)');
+  lsCtx.fillStyle = ceilAo;
+  lsCtx.fillRect(0, 12, PIXEL_W, 40);
+  const seamAo = lsCtx.createLinearGradient(0, 168, 0, 198);
+  seamAo.addColorStop(0, 'rgba(12,8,6,0)');
+  seamAo.addColorStop(0.55, 'rgba(12,8,6,0.34)');
+  seamAo.addColorStop(1, 'rgba(12,8,6,0)');
+  lsCtx.fillStyle = seamAo;
+  lsCtx.fillRect(0, 168, PIXEL_W, 30);
+  // Cool diagonal moonlit shaft slanting from frosty window (160..234, 42..112)
+  const winBeam = lsCtx.createLinearGradient(180, 42, 310, 250);
+  winBeam.addColorStop(0, 'rgba(141,170,205,0.18)');
+  winBeam.addColorStop(0.55, 'rgba(141,170,205,0.06)');
+  winBeam.addColorStop(1, 'rgba(141,170,205,0)');
+  lsCtx.fillStyle = winBeam;
+  lsCtx.beginPath();
+  lsCtx.moveTo(162, 46);
+  lsCtx.lineTo(234, 46);
+  lsCtx.lineTo(352, PIXEL_H);
+  lsCtx.lineTo(222, PIXEL_H);
+  lsCtx.closePath();
+  lsCtx.fill();
+  // Warm amber fireplace reflection wash stretching across wooden floor
+  const hearthFloor = lsCtx.createRadialGradient(84, 186, 12, 136, 224, 180);
+  hearthFloor.addColorStop(0, 'rgba(255,204,132,0.32)');
+  hearthFloor.addColorStop(0.45, 'rgba(217,140,85,0.15)');
+  hearthFloor.addColorStop(1, 'rgba(217,140,85,0)');
+  lsCtx.fillStyle = hearthFloor;
+  lsCtx.beginPath();
+  lsCtx.ellipse(132, 224, 185, 62, 0.08, 0, Math.PI * 2);
+  lsCtx.fill();
+
+  // --- 9. Blurred foreground lens-occlusion props (1.1a.png 2.5D depth feel) ---
+  const [fpC, fpCtx] = makeCanvas(PIXEL_W + 48, PIXEL_H);
+  // Bottom-left wooden table corner + steaming hot cocoa mug + little glowing candle stub
+  px(fpCtx, 0, 232, 108, 38, '#1e120d');
+  px(fpCtx, 0, 229, 110, 5, '#3b2419');
+  px(fpCtx, 0, 229, 110, 2, 'rgba(232,186,124,0.22)');
+  // Cocoa mug
+  px(fpCtx, 38, 211, 20, 20, '#6e2a25');
+  px(fpCtx, 38, 211, 6, 20, '#8d3b34');
+  px(fpCtx, 58, 215, 5, 11, '#58201c');
+  px(fpCtx, 40, 210, 16, 3, '#f0ebdf');
+  // Little candle stub
+  px(fpCtx, 74, 217, 10, 14, '#dcd2c0');
+  px(fpCtx, 77, 209, 4, 8, '#e8ba7c');
+  px(fpCtx, 78, 211, 2, 5, '#fff5d0');
+  // Bottom-right evergreen pine bough framing the camera lens
+  for (let i = 0; i < 6; i++) {
+    const bx = PIXEL_W + 48 - i * 20;
+    const by = 248 - (i % 2) * 8;
+    drawPixelCircle(fpCtx, bx, by, 18 - i, i % 2 === 0 ? '#112119' : '#183024');
+    drawPixelCircle(fpCtx, bx - 4, by - 6, 12 - Math.floor(i / 2), '#1e3c2d');
+  }
+  // Tiny warm fairy light tip on foreground pine
+  drawPixelCircle(fpCtx, PIXEL_W - 14, 232, 3, '#ffd98c');
+  drawPixelCircle(fpCtx, PIXEL_W - 44, 240, 2, '#ffefc2');
+
+  // --- 10. Floating firelit dust mote ---
+  const [dmC, dmCtx] = makeCanvas(8, 8);
+  const dmg = dmCtx.createRadialGradient(4, 4, 0.5, 4, 4, 3.8);
+  dmg.addColorStop(0, 'rgba(255,232,178,0.92)');
+  dmg.addColorStop(0.5, 'rgba(232,186,124,0.36)');
+  dmg.addColorStop(1, 'rgba(232,186,124,0)');
+  dmCtx.fillStyle = dmg;
+  dmCtx.fillRect(0, 0, 8, 8);
+
+  // --- 11. Interior cabin doorway on far-left wall (for walking in!) ---
+  const [idfC, idfCtx] = makeCanvas(34, 86);
+  // Cold snowy night visible outside when door opens
+  for (let y = 6; y < 82; y++) {
+    for (let x = 3; x < 29; x++) {
+      idfCtx.fillStyle = y < 52 ? '#131d33' : y < 66 ? '#2a4166' : '#8daacd';
+      idfCtx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Tiny distant stars & snow edge through open doorway
+  px(idfCtx, 8, 16, 1, 1, '#f0ebdf');
+  px(idfCtx, 20, 26, 2, 2, '#dce5f0');
+  px(idfCtx, 13, 38, 1, 1, '#dce5f0');
+  px(idfCtx, 3, 66, 26, 2, '#dce5f0');
+  // Thick rustic timber door frame trim
+  px(idfCtx, 0, 0, 34, 7, '#2f1c14');
+  px(idfCtx, 0, 0, 5, 86, '#3a2318');
+  px(idfCtx, 28, 0, 6, 86, '#3a2318');
+  px(idfCtx, 0, 81, 34, 5, '#4c3022');
+  // Slight warm rim from interior firelight
+  px(idfCtx, 33, 6, 1, 76, '#6f4631');
+
+  // Hinged interior wooden door panel
+  const [idlC, idlCtx] = makeCanvas(26, 75);
+  px(idlCtx, 0, 0, 26, 75, '#4e2f20');
+  px(idlCtx, 3, 3, 20, 30, '#3e2519');
+  px(idlCtx, 3, 39, 20, 32, '#3e2519');
+  px(idlCtx, 20, 36, 3, 3, '#e8ba7c'); // brass knob
+  drawPixelCircle(idlCtx, 13, 18, 4, '#244736'); // subtle indoor holly wreath
+  px(idlCtx, 12, 22, 2, 2, '#b8473e');
+
+  // Cool blue moonlight spill across floorboards while door is ajar
+  const [cdgC, cdgCtx] = makeCanvas(145, 68);
+  const cdgg = cdgCtx.createLinearGradient(0, 12, 136, 56);
+  cdgg.addColorStop(0, 'rgba(170,204,240,0.48)');
+  cdgg.addColorStop(0.55, 'rgba(141,170,205,0.2)');
+  cdgg.addColorStop(1, 'rgba(141,170,205,0)');
+  cdgCtx.fillStyle = cdgg;
+  cdgCtx.beginPath();
+  cdgCtx.moveTo(0, 4);
+  cdgCtx.lineTo(140, 28);
+  cdgCtx.lineTo(118, 66);
+  cdgCtx.lineTo(0, 56);
+  cdgCtx.closePath();
+  cdgCtx.fill();
+
+  // Reuse outdoor traveler pixel sprite frames so continuity matches seamlessly
+  const travelerWalkFrames = [0, 1, 2, 3, 4, 5].map((p) => toPixelTex(drawPixelTraveler(p, false)));
+  const travelerIdle = toPixelTex(drawPixelTraveler(0, false));
+
+  // Crisp golden wonder spark popped above traveler when spotting Santa
+  const [wsSpC, wsSpCtx] = makeCanvas(14, 16);
+  px(wsSpCtx, 5, 1, 4, 9, '#241612');
+  px(wsSpCtx, 6, 2, 2, 7, '#ffe092');
+  px(wsSpCtx, 5, 11, 4, 4, '#241612');
+  px(wsSpCtx, 6, 12, 2, 2, '#fff5d4');
+  px(wsSpCtx, 1, 5, 2, 1, '#ffd98c');
+  px(wsSpCtx, 11, 5, 2, 1, '#ffd98c');
+
   return {
     backdrop: toPixelTex(bgC),
     windowSnowOverlay: toPixelTex(wsC),
@@ -776,6 +915,15 @@ export function createPixelCabinTextures(): PixelCabinTextures {
     warmGlow: toSmoothTex(wgC),
     sparkle: toPixelTex(spC),
     snowDot: toPixelTex(sdC),
+    lightShafts: toSmoothTex(lsC),
+    foregroundProps: toPixelTex(fpC),
+    dustMote: toSmoothTex(dmC),
+    interiorDoorFrame: toPixelTex(idfC),
+    interiorDoorLeaf: toPixelTex(idlC),
+    coldDoorGlow: toSmoothTex(cdgC),
+    travelerWalkFrames,
+    travelerIdle,
+    wonderSpark: toPixelTex(wsSpC),
   };
 }
 

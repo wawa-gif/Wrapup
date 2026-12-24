@@ -1,5 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
+import { CabinEntranceCutscene } from './components/CabinEntranceCutscene';
 import { CreditsModal } from './components/CreditsModal';
 import { CutsceneOverlay } from './components/CutsceneOverlay';
 import { DialogueBox } from './components/DialogueBox';
@@ -58,6 +59,8 @@ function WrapUpExperience() {
   const [dialoguePurpose, setDialoguePurpose] = useState<
     'intro' | 'send_intro' | 'send_farewell' | 'arrival' | 'unknown' | 'ambiguous' | 'verify' | 'personalized' | 'farewell' | null
   >(null);
+  const [cutsceneReplayKey, setCutsceneReplayKey] = useState(0);
+  const [isReplayingCutscene, setIsReplayingCutscene] = useState(false);
 
   const [recipient, setRecipient] = useState<PublicRecipientPayload | null>(null);
   const [activeGift, setActiveGift] = useState<SocialGift | null>(null);
@@ -90,9 +93,26 @@ function WrapUpExperience() {
     window.setTimeout(() => setClaimToast((t) => (t === msg ? null : t)), 3600);
   }, []);
 
+  const launchCabinDialogue = useCallback((mode: CabinJourneyMode) => {
+    setState('CABIN_INTERIOR');
+    window.setTimeout(() => {
+      if (mode === 'send') {
+        setDialogueQueue(SEND_GIFT_INTRO_LINES);
+        setDialogueIdx(0);
+        setDialoguePurpose('send_intro');
+        setState('SEND_GIFT_INTRO');
+      } else {
+        setDialogueQueue(SANTA_INTRO_LINES);
+        setDialogueIdx(0);
+        setDialoguePurpose('intro');
+        setState('SANTA_DIALOGUE');
+      }
+    }, 520);
+  }, []);
+
   const beginArrivalSequence = useCallback(
     (mode: CabinJourneyMode) => {
-      setState('ARRIVAL');
+      setState('CABIN_ARRIVAL');
       sceneRef.current?.playArrival({
         onKnock: () => {
           audio.duckMusic(0.12, 420);
@@ -108,28 +128,51 @@ function WrapUpExperience() {
           setDialogueQueue([]);
           setDialoguePurpose(null);
         },
-        onEnterStart: () => setState('ENTERING_CABIN'),
+        onEnterStart: () => {
+          if (preferences.skipCinematics) {
+            setState('CABIN_INTERIOR');
+          }
+        },
         onEntered: () => {
-          audio.playIndoor(2200);
-          void sceneRef.current?.transitionToCabin().then(() => {
-            audio.playSfx('floor_creak');
-            if (mode === 'send') {
-              setDialogueQueue(SEND_GIFT_INTRO_LINES);
-              setDialogueIdx(0);
-              setDialoguePurpose('send_intro');
-              setState('SEND_GIFT_INTRO');
-            } else {
-              setDialogueQueue(SANTA_INTRO_LINES);
-              setDialogueIdx(0);
-              setDialoguePurpose('intro');
-              setState('SANTA_INTRO');
-            }
-          });
+          if (preferences.skipCinematics) {
+            audio.playIndoor(1600);
+            void sceneRef.current?.transitionToCabinImmediate().then(() => {
+              launchCabinDialogue(mode);
+            });
+            return;
+          }
+          // Launch the handcrafted 6-panel comic-book entrance cutscene!
+          setIsReplayingCutscene(false);
+          setCutsceneReplayKey((k) => k + 1);
+          setState('DOOR_OPENING');
         },
       });
     },
-    [audio],
+    [audio, preferences.skipCinematics, launchCabinDialogue],
   );
+
+  const handleCutsceneFinished = useCallback(() => {
+    audio.playIndoor(1400);
+    if (isReplayingCutscene) {
+      setIsReplayingCutscene(false);
+      void sceneRef.current?.transitionToCabinImmediate().then(() => {
+        setState(recipient ? 'ENDING' : 'MAIN_MENU');
+        if (!recipient) audio.playOutdoor(1200);
+      });
+      return;
+    }
+    void sceneRef.current?.transitionToCabinImmediate().then(() => {
+      launchCabinDialogue(journeyMode);
+    });
+  }, [audio, isReplayingCutscene, recipient, launchCabinDialogue, journeyMode]);
+
+  const handleReplayCutscene = useCallback(() => {
+    setOptionsOpen(false);
+    setIsReplayingCutscene(true);
+    setCutsceneReplayKey((k) => k + 1);
+    audio.playOutdoor(900);
+    setState('DOOR_OPENING');
+  }, [audio]);
 
   const startJourney = (mode: CabinJourneyMode) => {
     audio.unlock();
@@ -327,26 +370,45 @@ function WrapUpExperience() {
     setActiveGift((prev) => (prev && prev.id === gift.id ? { ...prev, openedAt: prev.openedAt ?? openedIso, status: 'opened' } : prev));
   };
 
+  const isInComicCutscene =
+    state === 'DOOR_OPENING' ||
+    state === 'PEEKING_INSIDE' ||
+    state === 'SANTA_REVEAL' ||
+    state === 'SANTA_NOTICES_PLAYER' ||
+    state === 'PLAYER_INVITED_INSIDE';
+
   const showCinematicBars =
     state === 'WALKING' ||
-    state === 'ARRIVAL' ||
-    state === 'ENTERING_CABIN' ||
-    state === 'SANTA_INTRO' ||
+    state === 'CABIN_ARRIVAL' ||
+    state === 'CABIN_INTERIOR' ||
+    state === 'SANTA_DIALOGUE' ||
     state === 'SEND_GIFT_INTRO' ||
     state === 'PERSONALIZED_DIALOGUE';
 
   const showDialogueBox =
     currentLine !== null &&
-    (state === 'ARRIVAL' ||
-      state === 'SANTA_INTRO' ||
+    !isInComicCutscene &&
+    (state === 'CABIN_ARRIVAL' ||
+      state === 'SANTA_DIALOGUE' ||
       state === 'SEND_GIFT_INTRO' ||
       state === 'PERSONALIZED_DIALOGUE' ||
       (state === 'NAME_INPUT' && (dialoguePurpose === 'unknown' || dialoguePurpose === 'ambiguous' || dialoguePurpose === 'verify')));
 
   const showCutscenePortrait =
     showDialogueBox &&
-    state !== 'ARRIVAL' &&
+    state !== 'CABIN_ARRIVAL' &&
     currentLine?.speaker === 'Santa';
+
+  const activeShot: 'wide' | 'closeup' | 'ledger' =
+    showCutscenePortrait
+      ? currentLine?.expression === 'checking_list' || currentLine?.expression === 'searching'
+        ? 'ledger'
+        : 'closeup'
+      : 'wide';
+
+  useEffect(() => {
+    sceneRef.current?.setCabinShot(activeShot);
+  }, [activeShot]);
 
   return (
     <div className={`wrapup-root ${showCinematicBars ? 'cinematic-active' : ''}`}>
@@ -415,12 +477,29 @@ function WrapUpExperience() {
         )}
 
         {state === 'WALKING' && (
-          <SkipCue onSkip={() => sceneRef.current?.skipWalk(() => beginArrivalSequence(journeyMode))} />
+          <SkipCue
+            onSkip={() => sceneRef.current?.skipWalk(() => beginArrivalSequence(journeyMode))}
+          />
+        )}
+
+        {isInComicCutscene && (
+          <CabinEntranceCutscene
+            key={cutsceneReplayKey}
+            reducedMotion={preferences.reducedMotion}
+            textSpeed={preferences.textSpeed}
+            onStageChange={setState}
+            onSfx={(name) => audio.playSfx(name)}
+            onAudioCrossfadeToCabin={() => audio.playIndoor(1900)}
+            onAudioDuck={(ratio, fadeMs) => audio.duckMusic(ratio, fadeMs)}
+            onComplete={handleCutsceneFinished}
+            onSkip={handleCutsceneFinished}
+          />
         )}
 
         {showCutscenePortrait && (
           <CutsceneOverlay
             expression={currentLine?.expression ?? 'warm'}
+            shot={activeShot}
             isSpeaking={isDialogueTyping}
             reducedMotion={preferences.reducedMotion}
           />
@@ -430,12 +509,12 @@ function WrapUpExperience() {
           <DialogueBox
             line={currentLine}
             textSpeed={preferences.textSpeed}
-            placement={state === 'ARRIVAL' ? 'outdoor-door' : 'cutscene'}
+            placement={state === 'CABIN_ARRIVAL' ? 'outdoor-door' : 'cutscene'}
             onBlip={() => audio.playSfx('dialogue_blip')}
             onTypingChange={setIsDialogueTyping}
             onAdvance={handleAdvanceDialogue}
-            interactive={state !== 'ARRIVAL'}
-            showContinueHint={state !== 'ARRIVAL'}
+            interactive={state !== 'CABIN_ARRIVAL'}
+            showContinueHint={state !== 'CABIN_ARRIVAL'}
           />
         )}
 
@@ -573,6 +652,7 @@ function WrapUpExperience() {
               audio.playIndoor(1200);
               void sceneRef.current?.transitionToCabinImmediate().then(() => setState('LETTER'));
             }}
+            onReplayCutscene={handleReplayCutscene}
             onReturnToMenu={handleReturnToMenu}
           />
         )}
@@ -608,6 +688,7 @@ function WrapUpExperience() {
           preferences={preferences}
           onUpdate={updatePreference}
           onClose={() => setOptionsOpen(false)}
+          onReplayCutscene={handleReplayCutscene}
           onReturnToMenu={handleReturnToMenu}
           showReturnToMenu={state !== 'MAIN_MENU'}
         />

@@ -1,38 +1,42 @@
 import type { SantaExpression } from '../types/narrative';
 
 /**
- * High-detail close-up pixel-art portrait renderer for Santa cutscenes.
- * Inspired by Until Then's expressive close-up pixel-art dialogue shots:
- *   • Native 192 × 168 pixel grid rendered razor-sharp (`image-rendering: pixelated`)
- *   • Warm dark-umber outlines (#241612) instead of harsh black
- *   • Strong two-tone directional firelight shading (bright warm hearth light on
- *     the left half, cozy deep shadow on the right half)
- *   • 7 expressions + blinking + subtle speaking mouth animation
+ * Upgraded close-up pixel-art portrait renderer for WrapUp cutscenes.
+ * Inspired by Until Then's expressive 2.5D close-up dialogue shots:
+ *   • Native 224 × 196 pixel grid (`image-rendering: pixelated`)
+ *   • Warm dark-umber outlines (#241612) — never harsh pure black
+ *   • Dramatic two-tone directional hearth lighting (warm firelight left,
+ *     cozy deep umber/crimson shadow right)
+ *   • Organic layered beard tufts, cozy knit scarf texture, crow's-feet crinkles,
+ *     dual eye catchlights, thoughtful hand pose & wax-sealed parchment ledger
  */
 
-export const PORTRAIT_W = 192;
-export const PORTRAIT_H = 168;
+export const PORTRAIT_W = 224;
+export const PORTRAIT_H = 196;
 
 const OUTLINE = '#241612';
-const COAT_LIT = '#b9483d';
+const COAT_LIT = '#bd4c40';
 const COAT_MID = '#91322c';
-const COAT_SHD = '#61201c';
-const FUR_LIT = '#fff6ea';
+const COAT_SHD = '#5e1e1a';
+const COAT_RIM = '#f0a06e';
+const KNIT_LIT = '#466a54';
+const KNIT_SHD = '#263d30';
+const FUR_LIT = '#fff7ec';
 const FUR_MID = '#e9dfd2';
-const FUR_SHD = '#bdb3a8';
-const SKIN_LIT = '#f9dec0';
+const FUR_SHD = '#b8afa4';
+const SKIN_LIT = '#fce2c4';
 const SKIN_MID = '#ecc09a';
-const SKIN_SHD = '#c99270';
-const BLUSH_LIT = '#eb9d86';
-const BLUSH_SHD = '#c87765';
-const BEARD_LIT = '#fff7ec';
-const BEARD_MID = '#e8dfd4';
-const BEARD_SHD = '#beb5aa';
+const SKIN_SHD = '#c78f6c';
+const BLUSH_LIT = '#eb9b84';
+const BLUSH_SHD = '#c47563';
+const BEARD_LIT = '#fff8ee';
+const BEARD_MID = '#e7ddd1';
+const BEARD_SHD = '#bbb2a7';
 const GOLD_LIT = '#ffd996';
-const GOLD_SHD = '#b88542';
+const GOLD_SHD = '#b5833e';
 const EYE_DARK = '#2a1a14';
-const EYE_IRIS = '#4a2e22';
-const CATCH = '#fff9ee';
+const EYE_IRIS = '#513223';
+const CATCH = '#fff9ef';
 
 function px(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string) {
   ctx.fillStyle = color;
@@ -49,8 +53,7 @@ function drawEllipse(
 ) {
   for (let dy = -Math.ceil(ry); dy <= Math.ceil(ry); dy++) {
     for (let dx = -Math.ceil(rx); dx <= Math.ceil(rx); dx++) {
-      const n = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry);
-      if (n <= 1) {
+      if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1) {
         ctx.fillStyle = fill(dx, dy);
         ctx.fillRect(Math.round(cx + dx), Math.round(cy + dy), 1, 1);
       }
@@ -58,7 +61,6 @@ function drawEllipse(
   }
 }
 
-/** Draw an outlined pixel ellipse with directional lighting split */
 function drawLitEllipse(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -76,9 +78,8 @@ function drawLitEllipse(
       const outer = (dx * dx) / ((rx + 1) * (rx + 1)) + (dy * dy) / ((ry + 1) * (ry + 1));
       const inner = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry);
       if (inner <= 1) {
-        // Diagonal two-tone firelight split from upper-left
-        const diag = dx + dy * 0.35 - splitOffset;
-        ctx.fillStyle = diag < -rx * 0.25 ? litColor : diag < rx * 0.16 ? midColor : shdColor;
+        const diag = dx + dy * 0.34 - splitOffset;
+        ctx.fillStyle = diag < -rx * 0.24 ? litColor : diag < rx * 0.16 ? midColor : shdColor;
         ctx.fillRect(Math.round(cx + dx), Math.round(cy + dy), 1, 1);
       } else if (withOutline && outer <= 1) {
         ctx.fillStyle = OUTLINE;
@@ -100,12 +101,10 @@ function drawArc(
   color: string,
 ) {
   ctx.fillStyle = color;
-  const steps = Math.max(24, Math.ceil((rx + ry) * 2.4));
+  const steps = Math.max(28, Math.ceil((rx + ry) * 2.6));
   for (let i = 0; i <= steps; i++) {
     const a = startA + ((endA - startA) * i) / steps;
-    const x = Math.round(cx + Math.cos(a) * rx);
-    const y = Math.round(cy + Math.sin(a) * ry);
-    ctx.fillRect(x, y, thickness, thickness);
+    ctx.fillRect(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), thickness, thickness);
   }
 }
 
@@ -130,184 +129,208 @@ export function getSantaCutsceneFrame(
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
-  const cx = 92; // slightly left-of-center so speech bubble sits naturally on the right
+  // Subtle expressive head lean shifts matching reference poses
+  const leanX = expression === 'searching' ? -4 : expression === 'fond' ? 3 : 0;
+  const leanY = expression === 'delighted' ? -2 : expression === 'checking_list' ? 2 : 0;
+  const cx = 104 + leanX;
 
   // --- 1. Crimson velvet shoulders & coat ---
-  for (let y = 122; y < PORTRAIT_H; y++) {
-    const p = (y - 122) / (PORTRAIT_H - 122);
-    const halfW = Math.round(52 + Math.sin(p * Math.PI * 0.52) * 34);
+  for (let y = 142; y < PORTRAIT_H; y++) {
+    const p = (y - 142) / (PORTRAIT_H - 142);
+    const halfW = Math.round(62 + Math.sin(p * Math.PI * 0.52) * 38);
     px(ctx, cx - halfW - 1, y, 2, 1, OUTLINE);
     px(ctx, cx + halfW - 1, y, 2, 1, OUTLINE);
     for (let x = cx - halfW; x < cx + halfW; x++) {
       const dx = x - cx;
-      const col = dx < -18 ? COAT_LIT : dx < 16 ? COAT_MID : COAT_SHD;
+      const col = dx < -22 ? COAT_LIT : dx < 18 ? COAT_MID : COAT_SHD;
       px(ctx, x, y, 1, 1, col);
     }
-    // Crisp coat rim highlight on left shoulder from fireplace
-    if (y < 154) {
-      px(ctx, cx - halfW + 1, y, 2, 1, '#e89364');
+    // Warm hearth rim light along left shoulder edge
+    if (y < 182) {
+      px(ctx, cx - halfW + 1, y, 2, 1, COAT_RIM);
+      px(ctx, cx - halfW + 3, y, 1, 1, '#d87654');
+    }
+    // Subtle velvet shoulder fold crease
+    if (y > 158) {
+      px(ctx, cx - 38 + Math.floor((y - 158) * 0.16), y, 1, 1, COAT_SHD);
+      px(ctx, cx + 36 - Math.floor((y - 158) * 0.12), y, 1, 1, '#491613');
     }
   }
-  // Shoulder top curve outline
-  drawArc(ctx, cx, 148, 72, 26, Math.PI * 1.12, Math.PI * 1.88, 2, OUTLINE);
+  drawArc(ctx, cx, 174, 86, 32, Math.PI * 1.12, Math.PI * 1.88, 2, OUTLINE);
 
-  // Coat collar fur trim
-  drawLitEllipse(ctx, cx - 26, 130, 18, 10, FUR_LIT, FUR_MID, FUR_SHD, -2);
-  drawLitEllipse(ctx, cx + 26, 130, 18, 10, FUR_LIT, FUR_MID, FUR_SHD, -8);
+  // Cozy hand-knitted pine scarf tucked inside collar
+  for (let y = 142; y <= 156; y++) {
+    for (let x = cx - 26; x <= cx + 26; x++) {
+      const isKnit = ((x + y) & 3) === 0;
+      px(ctx, x, y, 1, 1, x < cx - 2 ? (isKnit ? '#578267' : KNIT_LIT) : isKnit ? '#324f3e' : KNIT_SHD);
+    }
+  }
 
-  // Center coat button / fur strip
-  px(ctx, cx - 8, 132, 16, 36, FUR_MID);
-  px(ctx, cx - 8, 132, 6, 36, FUR_LIT);
-  px(ctx, cx + 2, 132, 6, 36, FUR_SHD);
+  // Fluffy collar fur trim & center strip
+  drawLitEllipse(ctx, cx - 30, 148, 22, 12, FUR_LIT, FUR_MID, FUR_SHD, -2);
+  drawLitEllipse(ctx, cx + 30, 148, 22, 12, FUR_LIT, FUR_MID, FUR_SHD, -8);
+  px(ctx, cx - 9, 152, 18, 44, FUR_MID);
+  px(ctx, cx - 9, 152, 7, 44, FUR_LIT);
+  px(ctx, cx + 2, 152, 7, 44, FUR_SHD);
+  // Subtle brass coat button
+  drawLitEllipse(ctx, cx, 178, 4, 4, GOLD_LIT, GOLD_LIT, GOLD_SHD, 0);
 
-  // --- 2. Droopy Santa cap back fold (hanging over right side) ---
-  for (let y = 16; y <= 66; y++) {
-    const p = (y - 16) / 50;
-    const lx = cx - 42 + Math.round((1 - Math.sin(p * Math.PI * 0.6)) * 22);
-    const rx = cx + 44 + Math.round(Math.pow(p, 1.3) * 32);
+  // --- 2. Droopy Santa cap hanging over right shoulder ---
+  for (let y = 18 + leanY; y <= 78 + leanY; y++) {
+    const p = (y - (18 + leanY)) / 60;
+    const lx = cx - 48 + Math.round((1 - Math.sin(p * Math.PI * 0.6)) * 25);
+    const rx = cx + 52 + Math.round(Math.pow(p, 1.28) * 38);
     px(ctx, lx - 1, y, 2, 1, OUTLINE);
     px(ctx, rx, y, 2, 1, OUTLINE);
     for (let x = lx; x < rx; x++) {
       const dx = x - cx;
-      const col = dx < -10 ? COAT_LIT : dx < 18 ? COAT_MID : COAT_SHD;
+      const col = dx < -12 ? COAT_LIT : dx < 20 ? COAT_MID : COAT_SHD;
       px(ctx, x, y, 1, 1, col);
     }
   }
-  // Soft top cap crown arc
-  drawArc(ctx, cx + 4, 48, 44, 30, Math.PI * 1.05, Math.PI * 1.9, 2, OUTLINE);
-  // Warm firelight highlight along left edge of cap
-  drawArc(ctx, cx + 2, 49, 41, 27, Math.PI * 1.08, Math.PI * 1.48, 2, '#ec986c');
-  // Fluffy cap pom-pom on right droop
-  drawLitEllipse(ctx, cx + 74, 68, 12, 11, FUR_LIT, FUR_MID, FUR_SHD, -5);
+  drawArc(ctx, cx + 5, 56 + leanY, 52, 36, Math.PI * 1.04, Math.PI * 1.9, 2, OUTLINE);
+  drawArc(ctx, cx + 3, 57 + leanY, 49, 32, Math.PI * 1.08, Math.PI * 1.5, 2, COAT_RIM);
+  // Organic cap droop fold crease
+  drawArc(ctx, cx + 44, 54 + leanY, 22, 14, Math.PI * 1.15, Math.PI * 1.75, 1, '#4c1814');
+  // Fluffy pom-pom
+  drawLitEllipse(ctx, cx + 88, 79 + leanY, 14, 13, FUR_LIT, FUR_MID, FUR_SHD, -5);
 
-  // --- 3. Flowing expressive beard backdrop ---
-  drawLitEllipse(ctx, cx, 118, 46, 34, BEARD_LIT, BEARD_MID, BEARD_SHD, -2);
-  drawLitEllipse(ctx, cx - 26, 108, 24, 22, BEARD_LIT, BEARD_MID, BEARD_SHD, 2);
-  drawLitEllipse(ctx, cx + 26, 108, 24, 22, BEARD_LIT, BEARD_MID, BEARD_SHD, -8);
+  // --- 3. Flowing organic beard silhouette (layered tufts) ---
+  drawLitEllipse(ctx, cx, 136 + leanY, 52, 38, BEARD_LIT, BEARD_MID, BEARD_SHD, -2);
+  drawLitEllipse(ctx, cx - 32, 124 + leanY, 26, 26, BEARD_LIT, BEARD_MID, BEARD_SHD, 2);
+  drawLitEllipse(ctx, cx + 32, 124 + leanY, 26, 26, BEARD_LIT, BEARD_MID, BEARD_SHD, -8);
+  // Asymmetrical lower beard curl tuft
+  drawLitEllipse(ctx, cx - 18, 162 + leanY, 16, 12, BEARD_LIT, BEARD_MID, BEARD_SHD, 1, false);
+  drawLitEllipse(ctx, cx + 16, 161 + leanY, 17, 13, BEARD_MID, BEARD_SHD, BEARD_SHD, -4, false);
 
-  // --- 4. Warm ears peeking from sides ---
-  drawLitEllipse(ctx, cx - 39, 80, 7, 10, SKIN_LIT, SKIN_LIT, SKIN_MID, 2);
-  drawLitEllipse(ctx, cx + 39, 80, 7, 10, SKIN_MID, SKIN_SHD, SKIN_SHD, -4);
+  // --- 4. Warm ears ---
+  drawLitEllipse(ctx, cx - 45, 92 + leanY, 8, 12, SKIN_LIT, SKIN_LIT, SKIN_MID, 2);
+  drawLitEllipse(ctx, cx + 45, 92 + leanY, 8, 12, SKIN_MID, SKIN_SHD, SKIN_SHD, -4);
 
-  // --- 5. Expressive head / face with two-tone firelight split ---
-  drawLitEllipse(ctx, cx, 78, 37, 34, SKIN_LIT, SKIN_MID, SKIN_SHD, 4);
+  // --- 5. Expressive Face with sharp warm firelight split ---
+  drawLitEllipse(ctx, cx, 90 + leanY, 43, 39, SKIN_LIT, SKIN_MID, SKIN_SHD, 5);
 
-  // Subtle side hair curls
-  drawLitEllipse(ctx, cx - 35, 68, 8, 12, FUR_LIT, FUR_MID, FUR_SHD, 2);
-  drawLitEllipse(ctx, cx + 35, 68, 8, 12, FUR_MID, FUR_SHD, FUR_SHD, -5);
+  // Side hair curls beneath cap brim
+  drawLitEllipse(ctx, cx - 41, 79 + leanY, 10, 14, FUR_LIT, FUR_MID, FUR_SHD, 2);
+  drawLitEllipse(ctx, cx + 41, 79 + leanY, 10, 14, FUR_MID, FUR_SHD, FUR_SHD, -5);
 
-  // Rosy warm cheeks (stronger on lit side like reference)
-  drawEllipse(ctx, cx - 20, 88, 9, 5, () => BLUSH_LIT);
-  drawEllipse(ctx, cx + 20, 88, 9, 5, () => BLUSH_SHD);
+  // Subtle rosy warm cheeks
+  drawEllipse(ctx, cx - 23, 102 + leanY, 10, 6, () => BLUSH_LIT);
+  drawEllipse(ctx, cx + 23, 102 + leanY, 10, 6, () => BLUSH_SHD);
 
-  // --- 6. Fluffy lower beard overlap below chin ---
-  drawEllipse(ctx, cx, 114, 34, 21, (dx, dy) =>
-    dx + dy * 0.25 < -4 ? BEARD_LIT : dx + dy * 0.25 < 10 ? BEARD_MID : BEARD_SHD,
+  // Soft beard overlap wrapping chin
+  drawEllipse(ctx, cx, 131 + leanY, 39, 23, (dx, dy) =>
+    dx + dy * 0.25 < -5 ? BEARD_LIT : dx + dy * 0.25 < 11 ? BEARD_MID : BEARD_SHD,
   );
-  drawEllipse(ctx, cx - 18, 110, 15, 13, (dx) => (dx < 2 ? BEARD_LIT : BEARD_MID));
-  drawEllipse(ctx, cx + 18, 110, 15, 13, (dx) => (dx < -4 ? BEARD_MID : BEARD_SHD));
+  drawEllipse(ctx, cx - 21, 126 + leanY, 18, 15, (dx) => (dx < 2 ? BEARD_LIT : BEARD_MID));
+  drawEllipse(ctx, cx + 21, 126 + leanY, 18, 15, (dx) => (dx < -4 ? BEARD_MID : BEARD_SHD));
 
-  // --- 7. Fluffy cap fur brim framing forehead ---
-  drawLitEllipse(ctx, cx, 50, 44, 12, FUR_LIT, FUR_MID, FUR_SHD, 0);
-  drawLitEllipse(ctx, cx - 28, 52, 16, 10, FUR_LIT, FUR_LIT, FUR_MID, 2);
-  drawLitEllipse(ctx, cx + 28, 52, 16, 10, FUR_MID, FUR_SHD, FUR_SHD, -6);
+  // --- 6. Fluffy Cap Brim ---
+  drawLitEllipse(ctx, cx, 57 + leanY, 51, 14, FUR_LIT, FUR_MID, FUR_SHD, 0);
+  drawLitEllipse(ctx, cx - 32, 60 + leanY, 19, 12, FUR_LIT, FUR_LIT, FUR_MID, 2);
+  drawLitEllipse(ctx, cx + 32, 60 + leanY, 19, 12, FUR_MID, FUR_SHD, FUR_SHD, -6);
 
-  // Gentle shadow cast under hat brim onto forehead
-  for (let x = cx - 31; x <= cx + 31; x++) {
-    px(ctx, x, 60, 1, 2, x < cx + 2 ? 'rgba(182,118,86,0.34)' : 'rgba(130,78,56,0.36)');
+  // Warm brim contact shadow across forehead
+  for (let x = cx - 37; x <= cx + 37; x++) {
+    px(ctx, x, 69 + leanY, 1, 3, x < cx + 2 ? 'rgba(182,118,86,0.34)' : 'rgba(128,74,52,0.4)');
   }
 
-  // --- 8. Expressive Eyes (Until Then-inspired large expressive eyes) ---
-  const gazeX = expression === 'searching' ? 3 : expression === 'thinking' ? -2 : 0;
-  const gazeY = expression === 'checking_list' ? 2 : 0;
+  // --- 7. Expressive Anime-Pixel Eyes + Crow's Feet ---
+  const gazeX = expression === 'searching' ? 4 : expression === 'thinking' ? -3 : 0;
+  const gazeY = expression === 'checking_list' ? 3 : 0;
   const happyEyes = expression === 'delighted' || expression === 'fond' || opts.blinking;
 
   for (const side of [-1, 1] as const) {
-    const ex = cx + side * 16;
-    const ey = 77;
+    const ex = cx + side * 19;
+    const ey = 89 + leanY;
     if (happyEyes) {
-      // Warm joyful smiling crescent eyes (echoing screenshot 3!)
-      drawArc(ctx, ex, ey + 2, 8, 5, Math.PI * 1.12, Math.PI * 1.88, 2, OUTLINE);
-      drawArc(ctx, ex, ey + 1, 7, 4, Math.PI * 1.18, Math.PI * 1.82, 1, EYE_DARK);
+      drawArc(ctx, ex, ey + 2, 9.5, 6, Math.PI * 1.1, Math.PI * 1.9, 2, OUTLINE);
+      drawArc(ctx, ex, ey + 1, 8.5, 5, Math.PI * 1.16, Math.PI * 1.84, 1, EYE_DARK);
+      // Warm gentle crow's-feet crinkles
+      px(ctx, ex + side * 11, ey - 1, 2, 1, '#a9725a');
+      px(ctx, ex + side * 12, ey + 2, 2, 1, '#a9725a');
     } else {
-      const openH = expression === 'surprised' ? 7 : 5;
-      // Sclera
-      drawEllipse(ctx, ex, ey, 8, openH, () => '#faf5ed');
-      // Thick upper lash arc
-      drawArc(ctx, ex, ey + 1, 8, openH + 1, Math.PI * 1.08, Math.PI * 1.92, 2, OUTLINE);
-      // Warm lower lid crease
-      px(ctx, ex - 5, ey + openH, 10, 1, '#9e6c54');
-      // Expressive iris + pupil
+      const openH = expression === 'surprised' ? 8 : 6;
+      drawEllipse(ctx, ex, ey, 9.5, openH, () => '#faf5ed');
+      drawArc(ctx, ex, ey + 1, 9.5, openH + 1, Math.PI * 1.06, Math.PI * 1.94, 2, OUTLINE);
+      px(ctx, ex - 6, ey + openH, 12, 1, '#a5725a');
       const ix = ex + gazeX;
       const iy = ey + gazeY;
-      drawEllipse(ctx, ix, iy, 4.2, openH - 1.2, (_dx, dy) => (dy < -1 ? EYE_DARK : EYE_IRIS));
-      drawEllipse(ctx, ix, iy, 2.2, 2.4, () => EYE_DARK);
-      // Crisp anime-pixel catchlight
-      px(ctx, ix - 2, iy - 3, 2, 2, CATCH);
-      px(ctx, ix + 1, iy + 1, 1, 1, 'rgba(255,245,220,0.6)');
+      drawEllipse(ctx, ix, iy, 5, openH - 1.3, (_dx, dy) => (dy < -1 ? EYE_DARK : EYE_IRIS));
+      drawEllipse(ctx, ix, iy, 2.6, 2.8, () => EYE_DARK);
+      // Dual catchlights (warm hearth reflection!)
+      px(ctx, ix - 3, iy - 3, 2, 2, CATCH);
+      px(ctx, ix + 1, iy + 1, 2, 1, '#ffd9a0');
     }
   }
 
-  // --- 9. Round Gold Wire Spectacles ---
-  drawArc(ctx, cx - 16, 79, 12, 10, 0, Math.PI * 2, 1, GOLD_LIT);
-  drawArc(ctx, cx + 16, 79, 12, 10, 0, Math.PI * 2, 1, GOLD_SHD);
-  px(ctx, cx - 4, 78, 8, 1, GOLD_LIT);
-  px(ctx, cx - 34, 77, 7, 1, GOLD_LIT);
-  px(ctx, cx + 27, 77, 7, 1, GOLD_SHD);
+  // --- 8. Round Gold Wire Spectacles with Glass Glint ---
+  drawArc(ctx, cx - 19, 91 + leanY, 14, 12, 0, Math.PI * 2, 1, GOLD_LIT);
+  drawArc(ctx, cx + 19, 91 + leanY, 14, 12, 0, Math.PI * 2, 1, GOLD_SHD);
+  px(ctx, cx - 5, 90 + leanY, 10, 1, GOLD_LIT);
+  px(ctx, cx - 40, 89 + leanY, 8, 1, GOLD_LIT);
+  px(ctx, cx + 32, 89 + leanY, 8, 1, GOLD_SHD);
+  // Subtle diagonal spectacle glint
+  px(ctx, cx - 28, 84 + leanY, 2, 1, 'rgba(255,248,225,0.55)');
+  px(ctx, cx - 26, 86 + leanY, 1, 1, 'rgba(255,248,225,0.45)');
 
-  // --- 10. Fluffy Expressive Eyebrows ---
-  const lLift = expression === 'surprised' ? -5 : expression === 'thinking' ? -3 : expression === 'checking_list' ? 2 : 0;
-  const rLift = expression === 'surprised' ? -5 : expression === 'thinking' ? 2 : expression === 'checking_list' ? 1 : 0;
-  drawLitEllipse(ctx, cx - 16, 64 + lLift, 9, 3.2, FUR_LIT, FUR_LIT, FUR_MID, 1);
-  drawLitEllipse(ctx, cx + 16, 64 + rLift, 9, 3.2, FUR_MID, FUR_SHD, FUR_SHD, -3);
+  // --- 9. Expressive Fluffy Eyebrows ---
+  const lLift = expression === 'surprised' ? -6 : expression === 'thinking' ? -4 : expression === 'checking_list' ? 2 : 0;
+  const rLift = expression === 'surprised' ? -6 : expression === 'thinking' ? 2 : expression === 'checking_list' ? 1 : 0;
+  drawLitEllipse(ctx, cx - 19, 74 + leanY + lLift, 11, 3.8, FUR_LIT, FUR_LIT, FUR_MID, 1);
+  drawLitEllipse(ctx, cx + 19, 74 + leanY + rLift, 11, 3.8, FUR_MID, FUR_SHD, FUR_SHD, -3);
 
-  // --- 11. Warm Nose with nose-bridge shadow line ---
-  px(ctx, cx - 1, 79, 2, 6, SKIN_SHD);
-  drawLitEllipse(ctx, cx, 87, 7, 5.2, '#f4b99d', '#e49d80', '#c0785e', 1);
-  px(ctx, cx - 3, 85, 2, 1, '#fff0e0'); // tiny nose highlight
+  // --- 10. Nose & directional nose-bridge shadow ---
+  px(ctx, cx - 1, 91 + leanY, 2, 8, SKIN_SHD);
+  drawLitEllipse(ctx, cx, 101 + leanY, 8, 6, '#f6bda1', '#e69f82', '#be775d', 1);
+  px(ctx, cx - 3, 98 + leanY, 3, 2, '#fff2e4');
 
-  // --- 12. Mouth (animates smoothly while speaking!) ---
+  // --- 11. Mouth (warm smile / laugh / speaking lip sync) ---
   const mx = cx;
-  const my = 101;
+  const my = 117 + leanY;
   if (expression === 'delighted' || opts.speaking) {
-    // Open warm talking smile / hearty laugh
-    const mh = expression === 'delighted' ? 7 : 4;
-    drawEllipse(ctx, mx, my + 1, 9, mh, (_dx, dy) => (dy < -1 ? '#faf5ed' : '#7a332b'));
-    drawArc(ctx, mx, my, 9, mh + 1, Math.PI * 0.1, Math.PI * 0.9, 1, OUTLINE);
+    const mh = expression === 'delighted' ? 8 : 5;
+    drawEllipse(ctx, mx, my + 1, 10, mh, (_dx, dy) => (dy < -1 ? '#faf5ed' : '#7a332b'));
+    drawArc(ctx, mx, my, 10, mh + 1, Math.PI * 0.1, Math.PI * 0.9, 1, OUTLINE);
   } else if (expression === 'surprised') {
-    drawEllipse(ctx, mx, my + 2, 5, 6, () => '#6c2b24');
-    drawArc(ctx, mx, my + 2, 5, 6, 0, Math.PI * 2, 1, OUTLINE);
+    drawEllipse(ctx, mx, my + 2, 6, 7, () => '#6c2b24');
+    drawArc(ctx, mx, my + 2, 6, 7, 0, Math.PI * 2, 1, OUTLINE);
   } else if (expression === 'thinking') {
-    px(ctx, mx - 5, my + 2, 10, 2, '#7d4436');
+    px(ctx, mx - 6, my + 2, 12, 2, '#7d4436');
   } else {
-    drawArc(ctx, mx, my - 2, 11, 6, Math.PI * 0.2, Math.PI * 0.8, 2, '#7d4436');
+    drawArc(ctx, mx, my - 2, 12, 7, Math.PI * 0.2, Math.PI * 0.8, 2, '#7d4436');
   }
 
-  // --- 13. Full Sweeping Mustache (overlapping upper mouth rim) ---
-  drawLitEllipse(ctx, cx - 15, 95, 16, 7.5, BEARD_LIT, BEARD_LIT, BEARD_MID, 2);
-  drawLitEllipse(ctx, cx + 15, 95, 16, 7.5, BEARD_MID, BEARD_SHD, BEARD_SHD, -5);
+  // --- 12. Sweeping Full Mustache ---
+  drawLitEllipse(ctx, cx - 18, 110 + leanY, 19, 8.5, BEARD_LIT, BEARD_LIT, BEARD_MID, 2);
+  drawLitEllipse(ctx, cx + 18, 110 + leanY, 19, 8.5, BEARD_MID, BEARD_SHD, BEARD_SHD, -5);
 
-  // --- 14. Glowing parchment ledger edge when checking list / searching ---
+  // --- 13. Pose props: Thoughtful hand (thinking) & Wax-sealed Ledger (checking_list/searching) ---
+  if (expression === 'thinking') {
+    drawLitEllipse(ctx, cx - 22, 140 + leanY, 10, 9, SKIN_LIT, SKIN_MID, SKIN_SHD, 2);
+    px(ctx, cx - 24, 128 + leanY, 4, 8, SKIN_LIT);
+  }
+
   if (expression === 'checking_list' || expression === 'searching') {
-    const sx = cx + 28;
-    const sy = 114;
-    // Scroll body
-    for (let y = sy; y < sy + 44; y++) {
-      for (let x = sx; x < sx + 48; x++) {
-        const edge = x === sx || x === sx + 47 || y === sy || y === sy + 43;
-        px(ctx, x, y, 1, 1, edge ? OUTLINE : x < sx + 22 ? '#f7f1e3' : '#dfd4bf');
+    const sx = cx + 32;
+    const sy = 128 + leanY;
+    for (let y = sy; y < sy + 54; y++) {
+      for (let x = sx; x < sx + 56; x++) {
+        const edge = x === sx || x === sx + 55 || y === sy || y === sy + 53;
+        px(ctx, x, y, 1, 1, edge ? OUTLINE : x < sx + 26 ? '#f9f2e4' : '#e0d3bd');
       }
     }
-    // Handwritten ink squiggles
-    for (let row = 0; row < 4; row++) {
-      px(ctx, sx + 8, sy + 10 + row * 8, 28 - (row % 2) * 8, 2, '#7d624c');
+    for (let row = 0; row < 5; row++) {
+      px(ctx, sx + 9, sy + 11 + row * 8, 34 - (row % 2) * 10, 2, '#7d624c');
     }
+    // Tiny crimson wax seal on ledger corner
+    drawLitEllipse(ctx, sx + 43, sy + 42, 6, 6, '#bd4e44', '#8f3731', '#5a1e1a', 1);
     // Warm mittened hand holding scroll edge
-    drawLitEllipse(ctx, sx + 4, sy + 24, 9, 8, '#c24d40', '#96342c', '#69201b', 1);
+    drawLitEllipse(ctx, sx + 4, sy + 28, 10, 9, COAT_LIT, COAT_MID, COAT_SHD, 1);
   }
 
-  // Soft firelight rim glint along leftmost face edge
-  drawArc(ctx, cx, 78, 36, 33, Math.PI * 0.82, Math.PI * 1.18, 1, '#ffe9c6');
+  // Warm fireplace left-edge rim highlight on face
+  drawArc(ctx, cx, 90 + leanY, 42, 38, Math.PI * 0.82, Math.PI * 1.18, 1, '#ffebd0');
 
   cache.set(key, c);
   return c;
