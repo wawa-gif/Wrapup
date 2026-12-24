@@ -59,22 +59,36 @@ export const DialogueBox: React.FC<DialogueBoxProps> = ({
   const isMuffled = line.variant === 'muffled';
 
   return (
-    <div className={`speech-bubble-anchor ${placement}`}>
-      <div
-        className={`speech-bubble ${isMuffled ? 'muffled' : ''} ${placement}`}
-        role={interactive ? 'button' : 'status'}
-        tabIndex={interactive ? 0 : undefined}
-        aria-live="polite"
-        onClick={handleAction}
-      >
-        {(isMuffled || line.speaker !== 'Santa') && (
-          <div className="speech-bubble-speaker">{line.speaker}</div>
-        )}
-        <p className={`speech-bubble-text ${isMuffled ? 'muffled' : ''}`}>{displayed}</p>
+    <>
+      {interactive && (
+        <div
+          className="dialogue-tap-catch"
+          aria-hidden="true"
+          onClick={handleAction}
+        />
+      )}
+      <div className={`speech-bubble-anchor ${placement}`}>
+        <div
+          className={`speech-bubble ${isMuffled ? 'muffled' : ''} ${placement}`}
+          role={interactive ? 'button' : 'status'}
+          tabIndex={interactive ? 0 : undefined}
+          aria-live="polite"
+          onClick={handleAction}
+        >
+          {(isMuffled || line.speaker !== 'Santa') && (
+            <div className="speech-bubble-speaker">{line.speaker}</div>
+          )}
+          <p className={`speech-bubble-text ${isMuffled ? 'muffled' : ''}`}>{displayed}</p>
+          {interactive && showContinueHint && isDone && (
+            <span className="speech-bubble-next" aria-hidden="true" />
+          )}
+        </div>
         {interactive && showContinueHint && isDone && (
-          <span className="speech-bubble-next" aria-hidden="true" />
+          <span className="speech-bubble-tap-hint" aria-hidden="true">
+            Tap anywhere
+          </span>
         )}
       </div>
-    </div>
+    </>
   );
 };

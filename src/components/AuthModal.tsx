@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
-import { sendEmailSignIn, signInWithGoogle, verifyEmailOtp } from '../services/authService';
+import {
+  sendEmailSignIn,
+  signInWithGoogle,
+  signInWithPassword,
+  signUpWithPassword,
+  verifyEmailOtp,
+} from '../services/authService';
 
 interface AuthModalProps {
   mode: 'supabase' | 'local';
@@ -16,13 +22,34 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onSuccess,
   onClose,
 }) => {
+  const [authTab, setAuthTab] = useState<'signin' | 'signup' | 'magic'>('signin');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [awaitingOtp, setAwaitingOtp] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    const res =
+      authTab === 'signup'
+        ? await signUpWithPassword(email.trim(), password, displayName.trim() || undefined)
+        : await signInWithPassword(email.trim(), password);
+    setBusy(false);
+    if (!res.ok) {
+      setError(
+        res.error ??
+          (authTab === 'signup' ? 'Could not create account.' : 'Could not sign in.'),
+      );
+      return;
+    }
+    onSuccess();
+  };
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,7 +90,161 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {subtitle}
         </p>
 
-        {!awaitingOtp ? (
+        {mode === 'supabase' && !awaitingOtp ? (
+          <>
+            <div className="room-tabs" style={{ justifyContent: 'center' }}>
+              <button
+                type="button"
+                className={`room-tab-btn ${authTab === 'signin' ? 'active' : ''}`}
+                onClick={() => {
+                  setAuthTab('signin');
+                  setError(null);
+                }}
+              >
+                Sign in
+              </button>
+              <button
+                type="button"
+                className={`room-tab-btn ${authTab === 'signup' ? 'active' : ''}`}
+                onClick={() => {
+                  setAuthTab('signup');
+                  setError(null);
+                }}
+              >
+                Create account
+              </button>
+            </div>
+
+            {authTab === 'magic' ? (
+              <form onSubmit={handleEmailSubmit}>
+                <div className="room-field">
+                  <label htmlFor="auth-email">Email Address</label>
+                  <input
+                    id="auth-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    required
+                    autoComplete="email"
+                  />
+                </div>
+                <p style={{ fontSize: '0.86rem', fontStyle: 'italic', color: 'var(--snow-shadow)', margin: '0 0 10px' }}>
+                  Note: magic links are rate-limited to a few emails per hour. Password sign-in works instantly.
+                </p>
+                {error && <p className="parchment-error">{error}</p>}
+                <div className="parchment-actions">
+                  <button
+                    type="button"
+                    className="ink-action-btn"
+                    onClick={() => {
+                      setAuthTab('signin');
+                      setError(null);
+                    }}
+                  >
+                    ← Use password
+                  </button>
+                  <button type="submit" className="ink-action-btn primary" disabled={busy || !email.trim()}>
+                    {busy ? 'Sending...' : 'Send magic link'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handlePasswordSubmit}>
+                <div className="room-field">
+                  <label htmlFor="auth-email">Email Address</label>
+                  <input
+                    id="auth-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    required
+                    autoComplete="email"
+                  />
+                </div>
+                <div className="room-field">
+                  <label htmlFor="auth-password">Password</label>
+                  <input
+                    id="auth-password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={authTab === 'signup' ? 'At least 6 characters' : 'Your password'}
+                    minLength={authTab === 'signup' ? 6 : undefined}
+                    required
+                    autoComplete={authTab === 'signup' ? 'new-password' : 'current-password'}
+                  />
+                </div>
+                {authTab === 'signup' && (
+                  <div className="room-field">
+                    <label htmlFor="auth-name">Display Name (optional)</label>
+                    <input
+                      id="auth-name"
+                      type="text"
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      placeholder="How Santa should greet you"
+                    />
+                  </div>
+                )}
+
+                {error && <p className="parchment-error">{error}</p>}
+
+                <div className="parchment-actions">
+                  <button type="button" className="ink-action-btn" onClick={onClose}>
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="ink-action-btn primary"
+                    disabled={busy || !email.trim() || !password}
+                  >
+                    {busy
+                      ? authTab === 'signup'
+                        ? 'Creating...'
+                        : 'Signing in...'
+                      : authTab === 'signup'
+                        ? 'Create account'
+                        : 'Sign in'}
+                  </button>
+                </div>
+
+                <div
+                  style={{
+                    marginTop: 18,
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'center',
+                    gap: '6px 14px',
+                    borderTop: '1px solid rgba(232,186,124,0.2)',
+                    paddingTop: 14,
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="ink-action-btn"
+                    style={{ fontSize: '0.88rem' }}
+                    onClick={() => {
+                      setAuthTab('magic');
+                      setError(null);
+                    }}
+                  >
+                    Use email magic link instead
+                  </button>
+                  <button
+                    type="button"
+                    className="ink-action-btn"
+                    style={{ fontSize: '0.88rem' }}
+                    onClick={() => void signInWithGoogle()}
+                  >
+                    Continue with Google →
+                  </button>
+                </div>
+              </form>
+            )}
+          </>
+        ) : !awaitingOtp ? (
           <form onSubmit={handleEmailSubmit}>
             <div className="room-field">
               <label htmlFor="auth-email">Email Address</label>
@@ -88,11 +269,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               />
             </div>
 
-            {mode === 'local' && (
-              <p style={{ fontSize: '0.9rem', fontStyle: 'italic', color: 'var(--snow-shadow)', margin: '4px 0 12px' }}>
-                Local dev mode: signs in immediately with this email for testing cross-device profiles, sending, and claiming.
-              </p>
-            )}
+            <p style={{ fontSize: '0.9rem', fontStyle: 'italic', color: 'var(--snow-shadow)', margin: '4px 0 12px' }}>
+              Local dev mode: signs in immediately with this email for testing cross-device profiles, sending, and claiming.
+            </p>
 
             {error && <p className="parchment-error">{error}</p>}
 
@@ -101,21 +280,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 Cancel
               </button>
               <button type="submit" className="ink-action-btn primary" disabled={busy || !email.trim()}>
-                {busy ? 'Sending...' : mode === 'supabase' ? 'Send magic link' : 'Continue'}
+                {busy ? 'Sending...' : 'Continue'}
               </button>
             </div>
-
-            {mode === 'supabase' && (
-              <div style={{ marginTop: 18, textAlign: 'center', borderTop: '1px solid rgba(232,186,124,0.2)', paddingTop: 14 }}>
-                <button
-                  type="button"
-                  className="ink-action-btn"
-                  onClick={() => void signInWithGoogle()}
-                >
-                  Continue with Google →
-                </button>
-              </div>
-            )}
           </form>
         ) : (
           <form onSubmit={handleOtpSubmit}>

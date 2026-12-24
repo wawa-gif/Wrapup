@@ -77,7 +77,15 @@ export async function sendEmailSignIn(email: string, displayName?: string): Prom
         data: displayName ? { full_name: displayName } : undefined,
       },
     });
-    if (error) return { ok: false, error: error.message };
+    if (error) {
+      if (/rate limit/i.test(error.message)) {
+        return {
+          ok: false,
+          error: 'Email link limit reached for this hour — please use Email & Password sign-in instead (instant, no email needed).',
+        };
+      }
+      return { ok: false, error: error.message };
+    }
     return { ok: true, otpSent: true };
   }
 
@@ -92,6 +100,41 @@ export async function sendEmailSignIn(email: string, displayName?: string): Prom
   window.localStorage.setItem(LOCAL_AUTH_TOKEN_KEY, data.token);
   window.localStorage.setItem(LOCAL_AUTH_EMAIL_KEY, data.email ?? email);
   return { ok: true, signedInDirectly: true };
+}
+
+export async function signInWithPassword(
+  email: string,
+  password: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabaseClient) {
+    const res = await sendEmailSignIn(email);
+    return { ok: res.ok, error: res.error };
+  }
+  const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+export async function signUpWithPassword(
+  email: string,
+  password: string,
+  displayName?: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabaseClient) {
+    const res = await sendEmailSignIn(email, displayName);
+    return { ok: res.ok, error: res.error };
+  }
+  const res = await fetch('/api/auth-profile', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'register', email, password, displayName }),
+  });
+  const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+  if (!res.ok) return { ok: false, error: data.error ?? 'Could not create account.' };
+
+  const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
 }
 
 export async function verifyEmailOtp(email: string, code: string): Promise<{ ok: boolean; error?: string }> {

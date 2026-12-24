@@ -77,7 +77,9 @@ export class SceneManager {
     // Cover scaling keeping the 480×270 pixel art sharp across desktop & mobile
     const scale = Math.max(w / PIXEL_W, h / PIXEL_H);
     const isNarrow = w / h < 0.85;
-    const biasX = isNarrow ? -PIXEL_W * scale * 0.56 + w * 0.5 : (w - PIXEL_W * scale) * 0.5;
+    const rawBiasX = -338 * scale + w * 0.5;
+    const minX = w - PIXEL_W * scale;
+    const biasX = isNarrow ? Math.max(minX, Math.min(0, rawBiasX)) : (w - PIXEL_W * scale) * 0.5;
     const posY = (h - PIXEL_H * scale) * 0.52;
 
     for (const c of [this.outdoor.container, this.interior.container]) {

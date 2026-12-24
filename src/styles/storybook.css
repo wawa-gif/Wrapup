@@ -643,6 +643,19 @@
   animation: bubblePop 0.28s var(--ease-gentle) both;
 }
 
+.dialogue-tap-catch {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.speech-bubble-tap-hint {
+  display: none;
+}
+
 /* Positioned upper-right next to close-up Santa portrait */
 .speech-bubble-anchor.cutscene {
   left: clamp(320px, 50vw, 720px);
@@ -1737,49 +1750,166 @@
 }
 
 /* ============================================================================
-   RESPONSIVE MOBILE
+   RESPONSIVE MOBILE (<= 768px — PC/desktop styles above remain untouched)
    ============================================================================ */
-@media (max-width: 720px) {
-  .main-menu {
-    justify-content: flex-start;
-    padding: 58px 22px 24px;
-    background: linear-gradient(
-      to bottom,
-      rgba(16, 21, 34, 0.62) 0%,
-      rgba(16, 21, 34, 0.25) 52%,
-      transparent 78%
-    );
-  }
-
-  .menu-tagline {
-    margin-bottom: 18px;
+@media (max-width: 768px) {
+  .wrapup-root {
+    overflow-x: hidden;
   }
 
   .corner-hud {
-    top: 12px;
-    right: 12px;
-    gap: 8px;
+    top: max(10px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    gap: 6px;
   }
 
-  .cutscene-portrait-wrap {
+  .corner-hud-btn {
+    min-height: 40px;
+    padding: 6px 10px;
+    font-size: 0.84rem;
+    touch-action: manipulation;
+  }
+
+  .main-menu {
+    justify-content: flex-start;
+    padding:
+      max(62px, calc(env(safe-area-inset-top) + 52px))
+      20px
+      max(24px, calc(env(safe-area-inset-bottom) + 16px));
+    background: linear-gradient(
+      to bottom,
+      rgba(16, 21, 34, 0.72) 0%,
+      rgba(16, 21, 34, 0.36) 52%,
+      transparent 80%
+    );
+  }
+
+  .menu-title {
+    font-size: clamp(2.8rem, 12vw, 3.8rem);
+  }
+
+  .menu-underline {
+    width: clamp(120px, 38vw, 180px);
+    margin: 10px 0 10px 2px;
+  }
+
+  .menu-tagline {
+    font-size: 1.05rem;
+    margin-bottom: 16px;
+  }
+
+  .menu-nav {
+    gap: 2px;
+  }
+
+  .menu-item {
+    min-height: 44px;
+    padding: 6px 14px 6px 0;
+    font-size: clamp(1.3rem, 5.6vw, 1.6rem);
+    touch-action: manipulation;
+  }
+
+  .menu-invite-note {
+    margin-top: 14px;
+    font-size: 0.84rem;
+  }
+
+  .skip-cue,
+  .comic-skip {
+    bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
+    right: max(16px, env(safe-area-inset-right));
+    min-height: 44px;
+    padding: 8px 12px;
+    touch-action: manipulation;
+  }
+
+  /* 6-panel comic cutscene — keep panels & full shots uncropped on portrait phones */
+  .comic-panel.panel-01 {
+    width: 54vw;
+    left: 6vw;
+    top: 14%;
+    margin-top: 0;
+  }
+
+  .comic-panel.panel-02 {
+    width: 74vw;
+    right: 6vw;
+    top: 32%;
+    margin-top: 0;
+  }
+
+  .comic-panel.panel-03 {
+    width: 92vw;
     left: 50%;
-    height: 52vh;
+    top: 50%;
+    margin-left: -46vw;
+    margin-top: -23vw;
+  }
+
+  .comic-panel.panel-04 {
+    width: 84vw;
+    right: 8vw;
+    bottom: 16dvh;
+  }
+
+  .comic-thought {
+    right: 10vw;
+    bottom: 29dvh;
+    font-size: 1.7rem;
+  }
+
+  .comic-panel-full .comic-pixel-stack {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: 58dvh;
+    border-top: 3px solid #f0ebdf;
+    border-bottom: 3px solid #f0ebdf;
+    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.85);
+  }
+
+  .comic-panel-full .comic-pixel-layer {
+    object-fit: contain;
+  }
+
+  /* Santa close-up & floating speech bubbles */
+  .cutscene-portrait-wrap,
+  .shot-ledger .cutscene-portrait-wrap {
+    left: 50%;
+    bottom: 0;
+    height: clamp(42dvh, 48dvh, 54dvh);
+    max-width: 96vw;
     transform: translateX(-50%);
     animation: portraitEnter 0.4s var(--ease-gentle) both;
   }
 
   .speech-bubble-anchor.cutscene,
-  .speech-bubble-anchor.cutscene-right {
+  .speech-bubble-anchor.cutscene-right,
+  .speech-bubble-anchor.outdoor-door {
     left: 50%;
-    top: 12vh;
+    right: auto;
+    top: max(60px, calc(env(safe-area-inset-top) + 52px));
+    bottom: auto;
     transform: translateX(-50%);
-    width: calc(100vw - 32px);
+    width: min(370px, calc(100vw - 24px));
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .speech-bubble {
+    padding: 13px 20px 15px 18px;
+    max-width: 100%;
+  }
+
+  .speech-bubble-text {
+    font-size: clamp(1.16rem, 4.6vw, 1.44rem);
+    line-height: 1.24;
   }
 
   .speech-bubble.cutscene::before,
-  .speech-bubble.cutscene-right::before {
+  .speech-bubble.cutscene-right::before,
+  .speech-bubble.outdoor-door::before {
     left: 50%;
     right: auto;
     bottom: -13px;
@@ -1790,42 +1920,176 @@
     border-bottom: none;
   }
 
-  .skip-cue {
-    bottom: 24px;
-    right: 16px;
+  .speech-bubble-tap-hint {
+    display: block;
+    margin-top: 6px;
+    font-family: var(--font-pixel);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: rgba(240, 235, 223, 0.72);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  }
+
+  /* Scrollable overlays — avoid flex top-clipping & nested scroll traps */
+  .gift-tree-overlay,
+  .gift-stage-overlay,
+  .letter-overlay,
+  .workshop-room-overlay,
+  .ending-overlay,
+  .modal-backdrop {
+    justify-content: flex-start;
+    padding:
+      max(58px, calc(env(safe-area-inset-top) + 48px))
+      14px
+      max(28px, calc(env(safe-area-inset-bottom) + 22px));
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .gift-reveal-card,
+  .letter-sheet,
+  .workshop-room-panel,
+  .storybook-modal {
+    max-height: none;
+    margin: auto 0;
+    width: 100%;
+    padding: 20px 16px 24px;
+  }
+
+  /* Gift tree & unwrapping box */
+  .gift-tree-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .gift-tree-item {
+    width: 100%;
+    padding: 14px 10px;
+  }
+
+  .gift-box-btn {
+    width: 230px;
+    height: 230px;
+    padding: 10px;
+  }
+
+  .gift-tag {
+    right: 2px;
+    bottom: 20px;
+    font-size: 1.35rem;
+  }
+
+  /* 3D blind box */
+  .blindbox-canvas-host {
+    height: clamp(250px, 40dvh, 320px);
+  }
+
+  .blindbox-controls .ink-action-btn {
+    min-height: 42px;
+    padding: 8px 12px;
+  }
+
+  .blindbox-checklist {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .blindbox-card-name {
+    font-size: 1.65rem;
+  }
+
+  /* Letters, PDFs & file attachments */
+  .gift-pdf-frame {
+    height: 300px;
+  }
+
+  .gift-file-card {
+    flex-wrap: wrap;
+  }
+
+  .gift-file-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .gift-file-actions a {
+    padding: 7px 14px;
+  }
+
+  .letter-greeting {
+    font-size: 1.9rem;
+  }
+
+  .letter-body p {
+    font-size: 1.08rem;
+    line-height: 1.68;
+  }
+
+  .letter-signature {
+    font-size: 1.95rem;
+  }
+
+  .gift-body-prose {
+    font-size: 1.06rem;
+    padding: 12px 14px;
+  }
+
+  /* Name input & touch buttons */
+  .name-input-anchor {
+    bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px));
+    width: calc(100vw - 24px);
+  }
+
+  .name-parchment {
+    padding: 20px 16px 18px;
+  }
+
+  .ink-action-btn {
+    min-height: 42px;
+    touch-action: manipulation;
+  }
+
+  /* Prevent iOS Safari auto-zoom on inputs */
+  .parchment-ink-input,
+  .room-field input,
+  .room-field textarea,
+  .room-field select,
+  .ending-note-textarea,
+  .asset-caption-input,
+  .option-select {
+    font-size: max(16px, 1rem);
+  }
+
+  .room-step-indicator {
+    flex-wrap: wrap;
+  }
+
+  .ending-headline {
+    font-size: clamp(1.85rem, 8.5vw, 2.6rem);
+  }
+
+  .ending-actions {
+    gap: 8px 14px;
+  }
+
+  .ending-action-link {
+    min-height: 42px;
+    touch-action: manipulation;
   }
 
   .option-row {
     flex-wrap: wrap;
   }
+}
 
-  .comic-panel.panel-01 {
-    width: 60vw;
-    left: 6vw;
-    margin-top: -32vh;
+@media (max-width: 540px) {
+  .room-grid-2 {
+    grid-template-columns: 1fr;
   }
+}
 
-  .comic-panel.panel-02 {
-    width: 78vw;
-    right: 6vw;
-    margin-top: -16vh;
-  }
-
-  .comic-panel.panel-03 {
-    width: 94vw;
-    margin-left: -47vw;
-    top: 40%;
-  }
-
-  .comic-panel.panel-04 {
-    width: 84vw;
-    right: 8vw;
-    bottom: 18vh;
-  }
-
-  .comic-thought {
-    right: 12vw;
-    bottom: 33vh;
+@media (max-width: 360px) {
+  .gift-tree-grid {
+    grid-template-columns: 1fr;
   }
 }
 

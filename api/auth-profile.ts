@@ -1,11 +1,53 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { resolveAuthenticatedCaller } from './_lib/auth.js';
 import { sanitizeUsername } from './_lib/normalize.js';
-import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
+import { getClientIpKey, getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const supabase = getSupabaseAdmin();
   if (!supabase) return res.status(503).json({ error: 'Database not configured' });
+
+  // Zero-email account registration (bypasses Supabase free-tier 2 emails/hour SMTP limit)
+  if (req.method === 'POST' && req.body?.action === 'register') {
+    const clientKey = `signup:${getClientIpKey(req.headers)}`;
+    const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    const { count } = await supabase
+      .from('lookup_attempts')
+      .select('id', { count: 'exact', head: true })
+      .eq('client_key', clientKey)
+      .gte('created_at', since);
+    if ((count ?? 0) >= 10) {
+      return res.status(429).json({ error: 'Too many sign-up attempts. Please wait a few minutes.' });
+    }
+    await supabase.from('lookup_attempts').insert({ client_key: clientKey });
+
+    const email = String(req.body?.email ?? '').trim().toLowerCase();
+    const password = String(req.body?.password ?? '');
+    const displayName = String(req.body?.displayName ?? '').trim().slice(0, 64);
+
+    if (!email || !email.includes('@')) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+    if (password.length < 6 || password.length > 128) {
+      return res.status(400).json({ error: 'Password must be between 6 and 128 characters.' });
+    }
+
+    const { error } = await supabase.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: displayName ? { full_name: displayName } : undefined,
+    });
+    if (error) {
+      if (/already|registered|exists/i.test(error.message)) {
+        return res.status(409).json({
+          error: 'An account with this email already exists. Try signing in instead.',
+        });
+      }
+      return res.status(400).json({ error: error.message });
+    }
+    return res.status(201).json({ ok: true });
+  }
 
   const caller = await resolveAuthenticatedCaller(req, supabase);
   if (!caller) return res.status(401).json({ error: 'Unauthorized' });
