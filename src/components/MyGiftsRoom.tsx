@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { fetchMyGifts, updateUnopenedGift } from '../services/recipientApi';
-import type { SocialGift } from '../types/recipient';
+import type { GiftAsset, SocialGift } from '../types/recipient';
+import { GiftAssetUploader } from './GiftAssetUploader';
 
 interface MyGiftsRoomProps {
   isAuthenticated: boolean;
@@ -24,6 +25,8 @@ export const MyGiftsRoom: React.FC<MyGiftsRoomProps> = ({
   const [editing, setEditing] = useState<SocialGift | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editMessage, setEditMessage] = useState('');
+  const [editBody, setEditBody] = useState('');
+  const [editAssets, setEditAssets] = useState<GiftAsset[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,7 +72,15 @@ export const MyGiftsRoom: React.FC<MyGiftsRoomProps> = ({
   const handleSaveEdit = async () => {
     if (!editing) return;
     try {
-      await updateUnopenedGift(editing.id, { title: editTitle, message: editMessage });
+      await updateUnopenedGift(editing.id, {
+        title: editTitle,
+        message: editMessage,
+        payload:
+          editing.giftType === 'letter' || editing.giftType === 'physical_gift' || editing.giftType === 'mystery'
+            ? { ...editing.payload, body: editBody }
+            : editing.payload,
+        assets: editAssets,
+      });
       setEditing(null);
       await load();
     } catch (e) {
@@ -181,6 +192,8 @@ export const MyGiftsRoom: React.FC<MyGiftsRoomProps> = ({
                           setEditing(g);
                           setEditTitle(g.title);
                           setEditMessage(g.message);
+                          setEditBody(g.payload.body ?? '');
+                          setEditAssets(g.assets ?? []);
                         }}
                       >
                         Edit
@@ -205,6 +218,22 @@ export const MyGiftsRoom: React.FC<MyGiftsRoomProps> = ({
             <div className="room-field">
               <label>Personal Message</label>
               <textarea value={editMessage} onChange={(e) => setEditMessage(e.target.value)} />
+            </div>
+            {(editing.giftType === 'letter' || editing.giftType === 'physical_gift' || editing.giftType === 'mystery') && (
+              <div className="room-field">
+                <label>{editing.giftType === 'mystery' ? 'Hidden Mystery Message' : 'Letter / Gift Body'}</label>
+                <textarea value={editBody} onChange={(e) => setEditBody(e.target.value)} />
+              </div>
+            )}
+            <div className="room-field">
+              <GiftAssetUploader
+                assets={editAssets}
+                compact={true}
+                onChange={setEditAssets}
+                onImportLetterText={
+                  editing.giftType === 'letter' ? (text) => setEditBody(text) : undefined
+                }
+              />
             </div>
             <div className="parchment-actions">
               <button type="button" className="ink-action-btn" onClick={() => setEditing(null)}>

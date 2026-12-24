@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "generate:audio": "node scripts/generate-audio.mjs",
+    "seed:demo": "node scripts/seed-demo.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

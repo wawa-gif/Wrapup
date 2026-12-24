@@ -15,6 +15,7 @@ import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 import {
+  classifyUploadedAsset,
   generateInviteToken,
   hashInviteToken,
   hashPin,
@@ -46,8 +47,11 @@ interface LocalAlias {
 interface LocalAsset {
   id: string;
   giftId: string;
-  assetType: 'image' | 'video' | 'audio';
+  assetType: 'image' | 'video' | 'audio' | 'document' | 'file';
   storagePath: string;
+  fileName?: string;
+  mimeType?: string;
+  sizeBytes?: number;
   caption?: string;
   displayOrder: number;
 }
@@ -254,6 +258,24 @@ function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   });
 }
 
+function readRawBody(req: IncomingMessage, maxBytes: number): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    req.on('data', (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        reject(new Error('File exceeds allowed size limit.'));
+        req.destroy();
+        return;
+      }
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
 function sendJson(res: ServerResponse, status: number, data: unknown): void {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json');
@@ -315,6 +337,9 @@ function hydrateGift(store: LocalStore, g: LocalGift, viewerRole: 'recipient' | 
       assetType: a.assetType,
       storagePath: a.storagePath,
       signedUrl: a.storagePath,
+      fileName: a.fileName,
+      mimeType: a.mimeType,
+      sizeBytes: a.sizeBytes,
       caption: a.caption,
       displayOrder: a.displayOrder,
     }));
@@ -712,8 +737,11 @@ export function localApiPlugin(): Plugin {
                   store.assets.push({
                     id: crypto.randomUUID(),
                     giftId: gift.id,
-                    assetType: (asset.assetType as LocalAsset['assetType']) || 'image',
+                    assetType: (asset.assetType as LocalAsset['assetType']) || 'file',
                     storagePath: String(asset.storagePath ?? ''),
+                    fileName: asset.fileName ? String(asset.fileName) : undefined,
+                    mimeType: asset.mimeType ? String(asset.mimeType) : undefined,
+                    sizeBytes: typeof asset.sizeBytes === 'number' ? asset.sizeBytes : undefined,
                     caption: asset.caption ? String(asset.caption) : undefined,
                     displayOrder: i,
                   });
@@ -749,12 +777,33 @@ export function localApiPlugin(): Plugin {
               if (typeof body.title === 'string') gift.title = body.title.trim().slice(0, 120);
               if (typeof body.description === 'string') gift.description = body.description.trim().slice(0, 280);
               if (typeof body.message === 'string') gift.message = body.message.trim().slice(0, 5000);
+              if (typeof body.giftType === 'string') gift.giftType = body.giftType;
+              if (body.payload && typeof body.payload === 'object') {
+                gift.payload = body.payload as Record<string, unknown>;
+              }
               if (typeof body.isAnonymous === 'boolean') gift.isAnonymous = body.isAnonymous;
               if (body.wrapping && typeof body.wrapping === 'object') {
                 const w = body.wrapping as Record<string, string>;
                 if (w.paperColor) gift.paperColor = w.paperColor;
                 if (w.ribbonColor) gift.ribbonColor = w.ribbonColor;
                 if (w.pattern) gift.wrappingStyle = w.pattern;
+              }
+              if (Array.isArray(body.assets)) {
+                store.assets = store.assets.filter((a) => a.giftId !== gift.id);
+                body.assets.forEach((a, i) => {
+                  const asset = a as Record<string, unknown>;
+                  store.assets.push({
+                    id: crypto.randomUUID(),
+                    giftId: gift.id,
+                    assetType: (asset.assetType as LocalAsset['assetType']) || 'file',
+                    storagePath: String(asset.storagePath ?? ''),
+                    fileName: asset.fileName ? String(asset.fileName) : undefined,
+                    mimeType: asset.mimeType ? String(asset.mimeType) : undefined,
+                    sizeBytes: typeof asset.sizeBytes === 'number' ? asset.sizeBytes : undefined,
+                    caption: asset.caption ? String(asset.caption) : undefined,
+                    displayOrder: i,
+                  });
+                });
               }
               gift.updatedAt = new Date().toISOString();
               saveStore(store);
@@ -815,21 +864,58 @@ export function localApiPlugin(): Plugin {
             return sendJson(res, 200, { ok: true });
           }
 
-          // --- MEDIA UPLOAD (local uploads/) ---
+          // --- MEDIA & FILE UPLOAD (local uploads/, supports raw binary & JSON base64) ---
           if (url.pathname === '/api/upload-asset' && req.method === 'POST') {
-            const body = await readJsonBody(req);
             const caller = getCallerUser(req);
             if (!caller && !isAuthedAdmin(req)) return sendJson(res, 401, { error: 'Unauthorized' });
-            const match = String(body.dataUrl ?? '').match(/^data:([^;]+);base64,(.+)$/);
-            if (!match) return sendJson(res, 400, { error: 'Invalid upload data' });
-            const mime = match[1].toLowerCase();
-            const assetType = mime.startsWith('video/') ? 'video' : mime.startsWith('audio/') ? 'audio' : 'image';
+
+            const contentTypeHeader = String(req.headers['content-type'] ?? '').toLowerCase();
+            let originalName = 'file';
+            let mime = 'application/octet-stream';
+            let buf: Buffer;
+
+            if (!contentTypeHeader.startsWith('application/json')) {
+              const rawHeaderName = String(req.headers['x-file-name'] ?? 'file');
+              try {
+                originalName = decodeURIComponent(rawHeaderName).trim() || 'file';
+              } catch {
+                originalName = rawHeaderName.trim() || 'file';
+              }
+              mime = contentTypeHeader.split(';')[0].trim() || 'application/octet-stream';
+              try {
+                buf = await readRawBody(req, 105 * 1024 * 1024);
+              } catch (e) {
+                return sendJson(res, 413, { error: e instanceof Error ? e.message : 'File too large.' });
+              }
+            } else {
+              const body = await readJsonBody(req);
+              const match = String(body.dataUrl ?? '').match(/^data:([^;]+);base64,(.+)$/);
+              if (!match) return sendJson(res, 400, { error: 'Invalid upload data' });
+              originalName = String(body.fileName ?? 'asset').trim() || 'asset';
+              mime = match[1].toLowerCase();
+              buf = Buffer.from(match[2], 'base64');
+            }
+
+            const rule = classifyUploadedAsset(originalName, mime);
+            if (!rule.allowed) return sendJson(res, 400, { error: rule.error });
+            if (buf.byteLength > rule.maxBytes) {
+              const mb = Math.round(rule.maxBytes / (1024 * 1024));
+              return sendJson(res, 413, { error: `File exceeds the ${mb} MB limit for ${rule.assetType} uploads.` });
+            }
+
             fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-            const safeName = String(body.fileName ?? 'asset').replace(/[^a-zA-Z0-9._-]/g, '_');
+            const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
             const finalName = `${Date.now()}_${safeName}`;
-            fs.writeFileSync(path.join(UPLOAD_DIR, finalName), Buffer.from(match[2], 'base64'));
+            fs.writeFileSync(path.join(UPLOAD_DIR, finalName), buf);
             const publicPath = `/uploads/${finalName}`;
-            return sendJson(res, 200, { storagePath: publicPath, signedUrl: publicPath, assetType });
+            return sendJson(res, 200, {
+              storagePath: publicPath,
+              signedUrl: publicPath,
+              assetType: rule.assetType,
+              fileName: originalName,
+              mimeType: mime,
+              sizeBytes: buf.byteLength,
+            });
           }
 
           // --- ADMIN AUTH ---
@@ -984,6 +1070,23 @@ export function localApiPlugin(): Plugin {
                 if (body.clearPin === true) gift.pinHash = null;
                 else if (typeof body.pin === 'string' && body.pin.trim()) gift.pinHash = hashPin(body.pin);
                 gift.updatedAt = now;
+              }
+              if (Array.isArray(body.assets)) {
+                store.assets = store.assets.filter((a) => a.giftId !== gift!.id);
+                body.assets.forEach((a, i) => {
+                  const asset = a as Record<string, unknown>;
+                  store.assets.push({
+                    id: crypto.randomUUID(),
+                    giftId: gift!.id,
+                    assetType: (asset.assetType as LocalAsset['assetType']) || 'file',
+                    storagePath: String(asset.storagePath ?? ''),
+                    fileName: asset.fileName ? String(asset.fileName) : undefined,
+                    mimeType: asset.mimeType ? String(asset.mimeType) : undefined,
+                    sizeBytes: typeof asset.sizeBytes === 'number' ? asset.sizeBytes : undefined,
+                    caption: asset.caption ? String(asset.caption) : undefined,
+                    displayOrder: i,
+                  });
+                });
               }
               saveStore(store);
               return sendJson(res, 200, { ok: true, gift: hydrateGift(store, gift, 'admin') });

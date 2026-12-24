@@ -10,7 +10,8 @@ export type GiftType =
   | 'digital_code'
   | 'external_link'
   | 'physical_gift'
-  | 'mystery';
+  | 'mystery'
+  | 'file';
 
 export type WrappingPattern = 'solid' | 'stars' | 'stripes' | 'snowflake' | 'twine';
 
@@ -40,9 +41,12 @@ export interface PlaylistTrack {
 
 export interface GiftAsset {
   id?: string;
-  assetType: 'image' | 'video' | 'audio';
+  assetType: 'image' | 'video' | 'audio' | 'document' | 'file';
   storagePath: string;
   signedUrl?: string;
+  fileName?: string;
+  mimeType?: string;
+  sizeBytes?: number;
   caption?: string;
   displayOrder: number;
 }

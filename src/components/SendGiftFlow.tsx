@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { createSocialGift, lookupRecipientSafe, uploadGiftMedia } from '../services/recipientApi';
+import { createSocialGift, lookupRecipientSafe } from '../services/recipientApi';
 import type { GiftType, SendGiftDraft, WrappingPattern } from '../types/recipient';
+import { GiftAssetUploader } from './GiftAssetUploader';
 import { GiftBoxSvg } from './GiftRevealOverlay';
 
 interface SendGiftFlowProps {
@@ -21,6 +22,7 @@ const GIFT_TYPES: Array<{ value: GiftType; label: string }> = [
   { value: 'external_link', label: 'External Link' },
   { value: 'physical_gift', label: 'Physical Gift Announcement' },
   { value: 'mystery', label: 'Mystery Message' },
+  { value: 'file', label: 'Uploaded File / Any Keepsake' },
 ];
 
 export const SendGiftFlow: React.FC<SendGiftFlowProps> = ({
@@ -36,7 +38,6 @@ export const SendGiftFlow: React.FC<SendGiftFlowProps> = ({
   const [trackTitle, setTrackTitle] = useState('');
   const [trackArtist, setTrackArtist] = useState('');
   const [trackUrl, setTrackUrl] = useState('');
-  const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
@@ -97,19 +98,6 @@ export const SendGiftFlow: React.FC<SendGiftFlowProps> = ({
       setLookupResult(`Found ${res.recipient.displayName}${res.recipient.username ? ` (@${res.recipient.username})` : ''}.`);
     } else {
       setLookupResult('No matching @username or invite code found — you can create a new private invitation below.');
-    }
-  };
-
-  const handleUpload = async (file: File) => {
-    setUploading(true);
-    setError(null);
-    try {
-      const asset = await uploadGiftMedia(file);
-      setDraft((d) => ({ ...d, assets: [...d.assets, { ...asset, displayOrder: d.assets.length }] }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Upload failed.');
-    } finally {
-      setUploading(false);
     }
   };
 
@@ -338,21 +326,17 @@ export const SendGiftFlow: React.FC<SendGiftFlowProps> = ({
               </div>
             )}
 
-            {(draft.giftType === 'photo' || draft.giftType === 'photo_album' || draft.giftType === 'video' || draft.giftType === 'audio') && (
-              <div className="room-field">
-                <label>Upload Private Media ({draft.assets.length} attached)</label>
-                <input
-                  type="file"
-                  accept={draft.giftType === 'video' ? 'video/*' : draft.giftType === 'audio' ? 'audio/*' : 'image/*'}
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void handleUpload(f);
-                  }}
-                  disabled={uploading}
-                />
-                {uploading && <span style={{ color: 'var(--warm-cabin-light)', fontSize: '0.9rem' }}>Uploading privately...</span>}
-              </div>
-            )}
+            <div className="room-field">
+              <GiftAssetUploader
+                assets={draft.assets}
+                onChange={(assets) => setDraft((d) => ({ ...d, assets }))}
+                onImportLetterText={
+                  draft.giftType === 'letter'
+                    ? (text) => setDraft((d) => ({ ...d, payload: { ...d.payload, body: text } }))
+                    : undefined
+                }
+              />
+            </div>
 
             {draft.giftType === 'playlist' && (
               <div className="room-field">
@@ -479,6 +463,12 @@ export const SendGiftFlow: React.FC<SendGiftFlowProps> = ({
               <strong>{draft.isAnonymous ? 'A Secret Friend' : 'You'}</strong>
               {draft.deliveryDate ? ` · Unlocks ${draft.deliveryDate}` : ''}
             </p>
+            {draft.assets.length > 0 && (
+              <p className="room-subtitle" style={{ fontSize: '0.96rem', color: 'var(--warm-cabin-light)' }}>
+                {draft.assets.length} attached file{draft.assets.length === 1 ? '' : 's'}:{' '}
+                {draft.assets.map((a) => a.fileName || a.storagePath.split('/').pop()).join(', ')}
+              </p>
+            )}
           </div>
         )}
 

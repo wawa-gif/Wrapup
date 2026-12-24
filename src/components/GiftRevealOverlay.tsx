@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import gsap from 'gsap';
 import type { SocialGift, WrappingStyle } from '../types/recipient';
+import { formatFileSize } from './GiftAssetUploader';
 
 interface GiftRevealOverlayProps {
   gift: SocialGift;
@@ -36,6 +37,8 @@ function getGiftTypeLabel(type: SocialGift['giftType']): string {
       return 'Waiting Beyond the Snow';
     case 'mystery':
       return 'A Mystery Message';
+    case 'file':
+      return 'A Personal Keepsake';
   }
 }
 
@@ -147,16 +150,30 @@ export const GiftRevealOverlay: React.FC<GiftRevealOverlayProps> = ({
   };
 
   const imageAssets = gift.assets.filter((a) => a.assetType === 'image');
-  const videoAsset = gift.assets.find((a) => a.assetType === 'video');
-  const audioAsset = gift.assets.find((a) => a.assetType === 'audio');
+  const videoAssets = gift.assets.filter((a) => a.assetType === 'video');
+  const audioAssets = gift.assets.filter((a) => a.assetType === 'audio');
+  const fileAssets = gift.assets.filter((a) => a.assetType === 'document' || a.assetType === 'file');
 
   const photos = [
     ...imageAssets.map((a) => ({ url: a.signedUrl || a.storagePath, caption: a.caption })),
-    ...(gift.payload.photos ?? []),
+    ...(gift.payload.photos ?? []).filter(
+      (p) => !imageAssets.some((a) => (a.signedUrl || a.storagePath) === p.url),
+    ),
   ];
 
-  const videoUrl = videoAsset?.signedUrl || videoAsset?.storagePath || gift.payload.mediaUrl;
-  const audioUrl = audioAsset?.signedUrl || audioAsset?.storagePath || gift.payload.mediaUrl;
+  const legacyVideoUrl =
+    gift.giftType === 'video' &&
+    gift.payload.mediaUrl &&
+    !videoAssets.some((a) => (a.signedUrl || a.storagePath) === gift.payload.mediaUrl)
+      ? gift.payload.mediaUrl
+      : null;
+
+  const legacyAudioUrl =
+    gift.giftType === 'audio' &&
+    gift.payload.mediaUrl &&
+    !audioAssets.some((a) => (a.signedUrl || a.storagePath) === gift.payload.mediaUrl)
+      ? gift.payload.mediaUrl
+      : null;
 
   return (
     <div className="gift-stage-overlay" role="dialog" aria-label={gift.title}>
@@ -203,7 +220,7 @@ export const GiftRevealOverlay: React.FC<GiftRevealOverlayProps> = ({
             <p style={{ fontStyle: 'italic', color: 'var(--wax-crimson)', margin: '8px 0' }}>{gift.payload.deliveryNote}</p>
           )}
 
-          {(gift.giftType === 'photo' || gift.giftType === 'photo_album') && (
+          {photos.length > 0 && (
             <div className="gift-album-grid">
               {photos.map((p, idx) => (
                 <figure key={idx} className="gift-polaroid">
@@ -214,17 +231,115 @@ export const GiftRevealOverlay: React.FC<GiftRevealOverlayProps> = ({
             </div>
           )}
 
-          {gift.giftType === 'video' && videoUrl && (
-            <video className="gift-media-frame" controls playsInline src={videoUrl}>
-              Your browser does not support video playback.
-            </video>
+          {(videoAssets.length > 0 || legacyVideoUrl) && (
+            <div className="gift-attachment-stack">
+              {videoAssets.map((v, idx) => {
+                const url = v.signedUrl || v.storagePath;
+                const name = v.fileName || `Video ${idx + 1}`;
+                return (
+                  <div key={`${url}-${idx}`} className="gift-video-block">
+                    <video className="gift-media-frame" controls playsInline src={url}>
+                      Your browser does not support video playback.
+                    </video>
+                    <div className="gift-attachment-meta">
+                      <span>{v.caption || name}</span>
+                      <a href={url} download={name} target="_blank" rel="noopener noreferrer">
+                        Download
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
+              {legacyVideoUrl && (
+                <video className="gift-media-frame" controls playsInline src={legacyVideoUrl}>
+                  Your browser does not support video playback.
+                </video>
+              )}
+            </div>
           )}
 
-          {gift.giftType === 'audio' && audioUrl && (
-            <div style={{ margin: '18px 0' }}>
-              <audio controls style={{ width: '100%' }} src={audioUrl}>
-                Your browser does not support audio playback.
-              </audio>
+          {(audioAssets.length > 0 || legacyAudioUrl) && (
+            <div className="gift-attachment-stack">
+              {audioAssets.map((a, idx) => {
+                const url = a.signedUrl || a.storagePath;
+                const name = a.fileName || `Audio ${idx + 1}`;
+                return (
+                  <div key={`${url}-${idx}`} className="gift-audio-block">
+                    <div className="gift-attachment-meta" style={{ marginBottom: 4 }}>
+                      <span>{a.caption || name}</span>
+                      <a href={url} download={name} target="_blank" rel="noopener noreferrer">
+                        Download
+                      </a>
+                    </div>
+                    <audio controls style={{ width: '100%' }} src={url}>
+                      Your browser does not support audio playback.
+                    </audio>
+                  </div>
+                );
+              })}
+              {legacyAudioUrl && (
+                <audio controls style={{ width: '100%' }} src={legacyAudioUrl}>
+                  Your browser does not support audio playback.
+                </audio>
+              )}
+            </div>
+          )}
+
+          {fileAssets.length > 0 && (
+            <div className="gift-attachment-stack">
+              {fileAssets.map((f, idx) => {
+                const url = f.signedUrl || f.storagePath;
+                const name = f.fileName || f.storagePath.split('/').pop() || `Attachment ${idx + 1}`;
+                const isPdf = f.mimeType === 'application/pdf' || name.toLowerCase().endsWith('.pdf');
+                const sizeText = formatFileSize(f.sizeBytes);
+                if (isPdf) {
+                  return (
+                    <div key={`${url}-${idx}`} className="gift-pdf-block">
+                      <iframe className="gift-pdf-frame" src={url} title={name} />
+                      <div className="gift-file-card">
+                        <span className="gift-file-badge">PDF</span>
+                        <div className="gift-file-info">
+                          <strong>{name}</strong>
+                          <span>
+                            {f.caption ? `${f.caption} · ` : ''}
+                            {sizeText || 'Document'}
+                          </span>
+                        </div>
+                        <div className="gift-file-actions">
+                          <a href={url} target="_blank" rel="noopener noreferrer">
+                            Open
+                          </a>
+                          <a href={url} download={name}>
+                            Download
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+                return (
+                  <div key={`${url}-${idx}`} className="gift-file-card">
+                    <span className="gift-file-badge">
+                      {f.assetType === 'document' ? 'DOC' : 'FILE'}
+                    </span>
+                    <div className="gift-file-info">
+                      <strong>{name}</strong>
+                      <span>
+                        {f.caption ? `${f.caption} · ` : ''}
+                        {sizeText || 'Attached keepsake'}
+                      </span>
+                    </div>
+                    <div className="gift-file-actions">
+                      <a href={url} target="_blank" rel="noopener noreferrer">
+                        Open
+                      </a>
+                      <a href={url} download={name}>
+                        Download
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
 

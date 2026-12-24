@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { uploadGiftMedia } from '../services/recipientApi';
-import type { GiftType, PhotoItem, PlaylistTrack, SocialGift, WrappingPattern } from '../types/recipient';
+import React, { useEffect, useState } from 'react';
+import { GiftAssetUploader } from '../components/GiftAssetUploader';
+import type { GiftAsset, GiftType, PlaylistTrack, SocialGift, WrappingPattern } from '../types/recipient';
 
 interface GiftEditorCardProps {
   gift: SocialGift;
@@ -13,6 +13,7 @@ interface GiftEditorCardProps {
     message: string;
     giftType: SocialGift['giftType'];
     payload: SocialGift['payload'];
+    assets?: GiftAsset[];
     wrapping: SocialGift['wrapping'];
     isAnonymous: boolean;
     deliveryDate?: string | null;
@@ -34,6 +35,7 @@ const GIFT_TYPES: Array<{ value: GiftType; label: string }> = [
   { value: 'playlist', label: 'Music Playlist' },
   { value: 'physical_gift', label: 'Physical Gift Announcement' },
   { value: 'mystery', label: 'Mystery Message' },
+  { value: 'file', label: 'Uploaded File / Any Keepsake' },
 ];
 
 export const GiftEditorCard: React.FC<GiftEditorCardProps> = ({
@@ -47,24 +49,9 @@ export const GiftEditorCard: React.FC<GiftEditorCardProps> = ({
   const [pin, setPin] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const handleUpload = async (file: File, kind: 'photo' | 'media') => {
-    try {
-      onNotify('Uploading media...');
-      const asset = await uploadGiftMedia(file, true);
-      const url = asset.signedUrl || asset.storagePath;
-      if (kind === 'media') {
-        setDraft((d) => ({ ...d, payload: { ...d.payload, mediaUrl: url } }));
-      } else {
-        const photos: PhotoItem[] = [...(dPhotos()), { url, caption: '' }];
-        setDraft((d) => ({ ...d, payload: { ...d.payload, photos } }));
-      }
-      onNotify('Uploaded.');
-    } catch (e) {
-      onNotify(e instanceof Error ? e.message : 'Upload failed');
-    }
-  };
-
-  const dPhotos = () => draft.payload.photos ?? [];
+  useEffect(() => {
+    setDraft(gift);
+  }, [gift.id]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -77,12 +64,14 @@ export const GiftEditorCard: React.FC<GiftEditorCardProps> = ({
         message: draft.message,
         giftType: draft.giftType,
         payload: draft.payload,
+        assets: draft.assets,
         wrapping: draft.wrapping,
         isAnonymous: draft.isAnonymous,
         deliveryDate: draft.deliveryDate,
         pin: pin.trim() || undefined,
       });
       setPin('');
+      onNotify('Parcel & attachments saved.');
     } finally {
       setSaving(false);
     }
@@ -197,48 +186,28 @@ export const GiftEditorCard: React.FC<GiftEditorCardProps> = ({
 
       {(draft.giftType === 'video' || draft.giftType === 'audio') && (
         <div className="admin-field">
-          <label>Media URL or Upload</label>
-          <div className="admin-row-actions">
-            <input
-              style={{ flex: 1 }}
-              value={draft.payload.mediaUrl ?? ''}
-              onChange={(e) => setDraft({ ...draft, payload: { ...draft.payload, mediaUrl: e.target.value } })}
-            />
-            <label className="admin-btn" style={{ cursor: 'pointer' }}>
-              Upload
-              <input
-                type="file"
-                hidden
-                accept={draft.giftType === 'video' ? 'video/*' : 'audio/*'}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void handleUpload(f, 'media');
-                }}
-              />
-            </label>
-          </div>
+          <label>Optional External Media URL</label>
+          <input
+            value={draft.payload.mediaUrl ?? ''}
+            placeholder="https://... (or upload your file below)"
+            onChange={(e) => setDraft({ ...draft, payload: { ...draft.payload, mediaUrl: e.target.value } })}
+          />
         </div>
       )}
 
-      {(draft.giftType === 'photo' || draft.giftType === 'photo_album') && (
-        <div className="admin-field">
-          <label>Photos ({dPhotos().length})</label>
-          <div className="admin-row-actions">
-            <label className="admin-btn" style={{ cursor: 'pointer' }}>
-              + Upload photo
-              <input
-                type="file"
-                hidden
-                accept="image/*"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void handleUpload(f, 'photo');
-                }}
-              />
-            </label>
-          </div>
-        </div>
-      )}
+      <div className="admin-field">
+        <GiftAssetUploader
+          assets={draft.assets}
+          adminOverride={true}
+          compact={true}
+          onChange={(assets) => setDraft((d) => ({ ...d, assets }))}
+          onImportLetterText={
+            draft.giftType === 'letter'
+              ? (text) => setDraft((d) => ({ ...d, payload: { ...d.payload, body: text } }))
+              : undefined
+          }
+        />
+      </div>
 
       {draft.giftType === 'playlist' && (
         <div className="admin-field">

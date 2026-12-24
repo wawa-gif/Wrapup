@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { hydrateSocialGift, resolveAuthenticatedCaller } from './_lib/auth.js';
-import { generateInviteToken, hashInviteToken, normalizeName, sanitizeUsername } from './_lib/normalize.js';
+import { generateInviteToken, hashInviteToken, hashPin, normalizeName, sanitizeUsername } from './_lib/normalize.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -123,6 +123,111 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     return res.status(200).json({ ok: true, id: profileId });
+  }
+
+  if (req.method === 'POST' && action === 'save-gift') {
+    const body = (req.body ?? {}) as {
+      id?: string;
+      recipientId?: string;
+      title?: string;
+      description?: string;
+      message?: string;
+      giftType?: string;
+      payload?: Record<string, unknown>;
+      assets?: Array<{
+        assetType: string;
+        storagePath: string;
+        fileName?: string;
+        mimeType?: string;
+        sizeBytes?: number;
+        caption?: string;
+        displayOrder?: number;
+      }>;
+      wrapping?: { paperColor?: string; ribbonColor?: string; pattern?: string };
+      isAnonymous?: boolean;
+      deliveryDate?: string | null;
+      pin?: string;
+      clearPin?: boolean;
+    };
+    const recipientId = String(body.recipientId ?? '');
+    if (!recipientId) return res.status(400).json({ error: 'Missing recipientId' });
+
+    const fields: Record<string, unknown> = {
+      recipient_id: recipientId,
+      title: String(body.title ?? 'A Special Gift').trim().slice(0, 120),
+      description: String(body.description ?? '').trim().slice(0, 280),
+      message: String(body.message ?? '').trim().slice(0, 5000),
+      gift_type: String(body.giftType ?? 'letter'),
+      gift_payload: body.payload ?? {},
+      wrapping_style: body.wrapping?.pattern ?? 'stars',
+      paper_color: body.wrapping?.paperColor ?? '#7F312C',
+      ribbon_color: body.wrapping?.ribbonColor ?? '#E8BA7C',
+      is_anonymous: Boolean(body.isAnonymous),
+      delivery_date: body.deliveryDate ? String(body.deliveryDate).slice(0, 10) : null,
+    };
+    if (body.clearPin === true) {
+      fields.pin_hash = null;
+    } else if (typeof body.pin === 'string' && body.pin.trim()) {
+      fields.pin_hash = hashPin(body.pin);
+    }
+
+    let row: Record<string, unknown> | null = null;
+    if (body.id) {
+      const { data, error } = await supabase
+        .from('gifts')
+        .update(fields)
+        .eq('id', body.id)
+        .select('*')
+        .single();
+      if (error || !data) return res.status(500).json({ error: error?.message ?? 'Could not update gift.' });
+      row = data as Record<string, unknown>;
+    } else {
+      const { data, error } = await supabase
+        .from('gifts')
+        .insert({ ...fields, status: 'wrapped' })
+        .select('*')
+        .single();
+      if (error || !data) return res.status(500).json({ error: error?.message ?? 'Could not create gift.' });
+      row = data as Record<string, unknown>;
+    }
+
+    const giftId = String(row.id);
+    if (Array.isArray(body.assets)) {
+      await supabase.from('gift_assets').delete().eq('gift_id', giftId);
+      if (body.assets.length > 0) {
+        await supabase.from('gift_assets').insert(
+          body.assets.map((a, idx) => ({
+            gift_id: giftId,
+            asset_type: a.assetType,
+            storage_path: a.storagePath,
+            file_name: a.fileName ?? null,
+            mime_type: a.mimeType ?? null,
+            size_bytes: a.sizeBytes ?? null,
+            caption: a.caption ?? null,
+            display_order: a.displayOrder ?? idx,
+          })),
+        );
+      }
+    }
+
+    return res.status(200).json({
+      ok: true,
+      gift: await hydrateSocialGift(supabase, row, { viewerRole: 'admin' }),
+    });
+  }
+
+  if (req.method === 'POST' && action === 'delete-gift') {
+    const id = String(req.body?.id ?? '');
+    if (!id) return res.status(400).json({ error: 'Missing gift id' });
+    await supabase.from('gifts').delete().eq('id', id);
+    return res.status(200).json({ ok: true });
+  }
+
+  if (req.method === 'POST' && action === 'delete-message') {
+    const id = String(req.body?.id ?? '');
+    if (!id) return res.status(400).json({ error: 'Missing message id' });
+    await supabase.from('recipient_messages').delete().eq('id', id);
+    return res.status(200).json({ ok: true });
   }
 
   if (req.method === 'POST' && action === 'generate-claim-link') {

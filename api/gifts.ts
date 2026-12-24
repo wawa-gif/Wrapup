@@ -44,7 +44,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       description?: string;
       message?: string;
       payload?: Record<string, unknown>;
-      assets?: Array<{ assetType: string; storagePath: string; caption?: string; displayOrder?: number }>;
+      assets?: Array<{
+        assetType: string;
+        storagePath: string;
+        fileName?: string;
+        mimeType?: string;
+        sizeBytes?: number;
+        caption?: string;
+        displayOrder?: number;
+      }>;
       wrapping?: { paperColor?: string; ribbonColor?: string; pattern?: string };
       isAnonymous?: boolean;
       deliveryDate?: string | null;
@@ -110,6 +118,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           gift_id: giftId,
           asset_type: a.assetType,
           storage_path: a.storagePath,
+          file_name: a.fileName ?? null,
+          mime_type: a.mimeType ?? null,
+          size_bytes: a.sizeBytes ?? null,
           caption: a.caption ?? null,
           display_order: a.displayOrder ?? idx,
         })),
@@ -139,7 +150,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       title?: string;
       description?: string;
       message?: string;
+      giftType?: string;
       payload?: Record<string, unknown>;
+      assets?: Array<{
+        assetType: string;
+        storagePath: string;
+        fileName?: string;
+        mimeType?: string;
+        sizeBytes?: number;
+        caption?: string;
+        displayOrder?: number;
+      }>;
       wrapping?: { paperColor?: string; ribbonColor?: string; pattern?: string };
       isAnonymous?: boolean;
       deliveryDate?: string | null;
@@ -159,6 +180,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (typeof body.title === 'string') updates.title = body.title.trim().slice(0, 120);
     if (typeof body.description === 'string') updates.description = body.description.trim().slice(0, 280);
     if (typeof body.message === 'string') updates.message = body.message.trim().slice(0, 5000);
+    if (typeof body.giftType === 'string') updates.gift_type = body.giftType;
     if (body.payload) updates.gift_payload = body.payload;
     if (body.wrapping) {
       if (body.wrapping.pattern) updates.wrapping_style = body.wrapping.pattern;
@@ -170,6 +192,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const { data: updated, error } = await supabase.from('gifts').update(updates).eq('id', body.id).select('*').single();
     if (error || !updated) return res.status(500).json({ error: 'Could not update gift.' });
+
+    if (Array.isArray(body.assets)) {
+      await supabase.from('gift_assets').delete().eq('gift_id', body.id);
+      if (body.assets.length > 0) {
+        await supabase.from('gift_assets').insert(
+          body.assets.map((a, idx) => ({
+            gift_id: body.id,
+            asset_type: a.assetType,
+            storage_path: a.storagePath,
+            file_name: a.fileName ?? null,
+            mime_type: a.mimeType ?? null,
+            size_bytes: a.sizeBytes ?? null,
+            caption: a.caption ?? null,
+            display_order: a.displayOrder ?? idx,
+          })),
+        );
+      }
+    }
 
     return res.status(200).json({
       gift: await hydrateSocialGift(supabase, updated as Record<string, unknown>, { viewerRole: 'sender' }),

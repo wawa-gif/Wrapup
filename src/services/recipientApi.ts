@@ -1,6 +1,7 @@
 import type {
   AdminProfileSummary,
   GiftAsset,
+  GiftType,
   PersonalizedDialogueLine,
   RecipientMessage,
   SendGiftDraft,
@@ -83,6 +84,9 @@ export async function updateUnopenedGift(
     title: string;
     description: string;
     message: string;
+    giftType: GiftType;
+    payload: SocialGift['payload'];
+    assets: GiftAsset[];
     isAnonymous: boolean;
     wrapping: SocialGift['wrapping'];
   }>,
@@ -129,26 +133,117 @@ export async function leaveChristmasMessage(params: {
   }
 }
 
-export async function uploadGiftMedia(file: File, adminOverride = false): Promise<GiftAsset> {
-  const dataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('Could not read file'));
-    reader.readAsDataURL(file);
+function xhrUpload(
+  method: 'POST' | 'PUT',
+  url: string,
+  body: File,
+  headers: Record<string, string>,
+  onProgress?: (pct: number) => void,
+): Promise<{ status: number; responseText: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    for (const [k, v] of Object.entries(headers)) {
+      xhr.setRequestHeader(k, v);
+    }
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable && onProgress) {
+        onProgress(Math.min(100, Math.round((evt.loaded / evt.total) * 100)));
+      }
+    };
+    xhr.onload = () => resolve({ status: xhr.status, responseText: xhr.responseText });
+    xhr.onerror = () => reject(new Error('Network error during upload.'));
+    xhr.send(body);
   });
+}
 
-  const headers = adminOverride ? getAdminHeaders() : await getAuthHeaders();
-  const res = await fetch('/api/upload-asset', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ fileName: file.name, dataUrl }),
-  });
-  const data = (await res.json()) as { storagePath?: string; signedUrl?: string; assetType?: 'image' | 'video' | 'audio'; error?: string };
-  if (!res.ok || !data.storagePath) throw new Error(data.error ?? 'Upload failed');
+export async function uploadGiftMedia(
+  file: File,
+  adminOverride = false,
+  onProgress?: (pct: number) => void,
+): Promise<GiftAsset> {
+  const mimeType = file.type || 'application/octet-stream';
+  const baseHeaders = adminOverride ? getAdminHeaders() : await getAuthHeaders();
+
+  if (isSupabaseConfigured) {
+    const signRes = await fetch('/api/upload-asset', {
+      method: 'POST',
+      headers: baseHeaders,
+      body: JSON.stringify({
+        mode: 'sign',
+        fileName: file.name,
+        mimeType,
+        sizeBytes: file.size,
+      }),
+    });
+    const signData = (await signRes.json()) as {
+      storagePath?: string;
+      signedUrl?: string;
+      uploadUrl?: string;
+      assetType?: GiftAsset['assetType'];
+      fileName?: string;
+      mimeType?: string;
+      sizeBytes?: number;
+      error?: string;
+    };
+    if (!signRes.ok || !signData.uploadUrl || !signData.storagePath) {
+      throw new Error(signData.error ?? 'Could not prepare upload.');
+    }
+
+    const putRes = await xhrUpload(
+      'PUT',
+      signData.uploadUrl,
+      file,
+      { 'Content-Type': mimeType, 'x-upsert': 'false' },
+      onProgress,
+    );
+    if (putRes.status < 200 || putRes.status >= 300) {
+      throw new Error('Upload to private storage failed.');
+    }
+
+    return {
+      assetType: signData.assetType ?? 'file',
+      storagePath: signData.storagePath,
+      signedUrl: signData.signedUrl,
+      fileName: signData.fileName ?? file.name,
+      mimeType: signData.mimeType ?? mimeType,
+      sizeBytes: signData.sizeBytes ?? file.size,
+      displayOrder: 0,
+    };
+  }
+
+  // Local dev mode: stream raw binary file directly to /api/upload-asset with live progress.
+  const uploadHeaders: Record<string, string> = {
+    'Content-Type': mimeType,
+    'X-File-Name': encodeURIComponent(file.name),
+  };
+  if (baseHeaders.Authorization) uploadHeaders.Authorization = baseHeaders.Authorization;
+
+  const res = await xhrUpload('POST', '/api/upload-asset', file, uploadHeaders, onProgress);
+  let data: {
+    storagePath?: string;
+    signedUrl?: string;
+    assetType?: GiftAsset['assetType'];
+    fileName?: string;
+    mimeType?: string;
+    sizeBytes?: number;
+    error?: string;
+  } = {};
+  try {
+    data = JSON.parse(res.responseText) as typeof data;
+  } catch {
+    data = {};
+  }
+  if (res.status < 200 || res.status >= 300 || !data.storagePath) {
+    throw new Error(data.error ?? 'Upload failed');
+  }
   return {
-    assetType: data.assetType ?? 'image',
+    assetType: data.assetType ?? 'file',
     storagePath: data.storagePath,
     signedUrl: data.signedUrl,
+    fileName: data.fileName ?? file.name,
+    mimeType: data.mimeType ?? mimeType,
+    sizeBytes: data.sizeBytes ?? file.size,
     displayOrder: 0,
   };
 }
@@ -244,6 +339,7 @@ export async function adminSaveGift(payload: {
   message: string;
   giftType: SocialGift['giftType'];
   payload: SocialGift['payload'];
+  assets?: GiftAsset[];
   wrapping: SocialGift['wrapping'];
   isAnonymous: boolean;
   deliveryDate?: string | null;

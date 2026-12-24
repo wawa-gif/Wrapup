@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { SantaExpression } from '../types/narrative';
-import type { AdminProfileSummary, PersonalizedDialogueLine, SocialGift } from '../types/recipient';
+import type { AdminProfileSummary, GiftAsset, PersonalizedDialogueLine, SocialGift } from '../types/recipient';
 import { GiftEditorCard } from './GiftEditorCard';
 
 interface RecipientEditorProps {
@@ -20,6 +20,7 @@ interface RecipientEditorProps {
     message: string;
     giftType: SocialGift['giftType'];
     payload: SocialGift['payload'];
+    assets?: GiftAsset[];
     wrapping: SocialGift['wrapping'];
     isAnonymous: boolean;
     deliveryDate?: string | null;

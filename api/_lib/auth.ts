@@ -90,6 +90,9 @@ export async function hydrateSocialGift(
       assetType: String(a.asset_type),
       storagePath,
       signedUrl,
+      fileName: a.file_name ? String(a.file_name) : undefined,
+      mimeType: a.mime_type ? String(a.mime_type) : undefined,
+      sizeBytes: a.size_bytes != null ? Number(a.size_bytes) : undefined,
       caption: a.caption ? String(a.caption) : undefined,
       displayOrder: Number(a.display_order ?? 0),
     });
