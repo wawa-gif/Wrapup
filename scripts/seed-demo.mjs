@@ -62,6 +62,12 @@ function makeInitialSeed() {
       displayName: 'Ram',
       aliases: ['Ram', 'Miguel', 'Liwanag'],
     },
+    {
+      id: '11111111-1111-4111-8111-111111111105',
+      username: 'michyla',
+      displayName: 'Michyla',
+      aliases: ['Michyla', 'Mio', 'Mich', 'Wiennie'],
+    },
   ];
 
   const profiles = [];
@@ -138,6 +144,29 @@ function main() {
   const localUserProfile = store.profiles.find(
     (p) => p.authUserId && !p.id.startsWith('11111111-') && p.id !== DEMO_PROFILE_ID,
   );
+
+  // Ensure Michyla profile + aliases exist even when upgrading an existing .wrapup-local-data.json
+  const michylaId = '11111111-1111-4111-8111-111111111105';
+  const existingMichyla = store.profiles.find((p) => p.id === michylaId);
+  upsertById(store.profiles, {
+    id: michylaId,
+    authUserId: existingMichyla?.authUserId ?? null,
+    username: existingMichyla?.username ?? 'michyla',
+    displayName: 'Michyla',
+    avatarUrl: existingMichyla?.avatarUrl ?? null,
+    isAdmin: existingMichyla?.isAdmin ?? false,
+    createdAt: existingMichyla?.createdAt ?? now,
+    updatedAt: now,
+  });
+  store.aliases = store.aliases.filter((a) => a.profileId !== michylaId);
+  ['Michyla', 'Mio', 'Mich', 'Wiennie'].forEach((alias, idx) => {
+    store.aliases.push({
+      id: `11111111-1111-4111-8111-11111111150${idx + 1}`,
+      profileId: michylaId,
+      alias,
+      normalizedAlias: normalizeName(alias),
+    });
+  });
 
   // 1. Upsert dedicated unclaimed Demo Traveler profile
   upsertById(store.profiles, {
@@ -499,6 +528,18 @@ function main() {
         },
       ],
     },
+    {
+      profileId: '11111111-1111-4111-8111-111111111105',
+      displayName: 'Michyla',
+      inviteId: '55555555-5555-4555-8555-555555551501',
+      inviteToken: 'wrapup-michyla-2027',
+      dialogue: [
+        { id: '44444444-4444-4444-8444-444444441501', text: 'Ah, [Name]! Welcome in from the midnight snow — just in time to ring in the New Year!', expression: 'delighted' },
+        { id: '44444444-4444-4444-8444-444444441502', text: 'Let me check my brass-bound ledger... yes, your name is right here beside the firelight.', expression: 'checking_list' },
+        { id: '44444444-4444-4444-8444-444444441503', text: 'Someone wanted to make sure you started the year with something special waiting under the tree.', expression: 'warm' },
+      ],
+      gifts: [],
+    },
   ];
 
   for (const friend of friendsSeed) {
@@ -538,7 +579,7 @@ function main() {
 
     upsertById(store.invitations, {
       id: friend.inviteId,
-      giftId: friend.gifts[0].id,
+      giftId: friend.gifts[0]?.id ?? null,
       recipientId: friend.profileId,
       invitationType: 'profile_claim',
       tokenHash: hashInviteToken(friend.inviteToken),
@@ -567,6 +608,7 @@ function main() {
   console.log(`  • Raeka (Ilocos)   : http://localhost:5173/?invite=wrapup-raeka-2026 (Fuggler Alley Cat)`);
   console.log(`  • Paul (Gaming)    : http://localhost:5173/?invite=wrapup-paul-2026 (Fuggler Alley Cat)`);
   console.log(`  • Ram (Roblox/Rest): http://localhost:5173/?invite=wrapup-ram-2026 (Fuggler Classic)`);
+  console.log(`  • Michyla (NewYear): http://localhost:5173/?invite=wrapup-michyla-2027 (no gifts yet)`);
   if (localUserProfile) {
     console.log(`  • Signed-in User   : ${localUserProfile.displayName} (2 sample received gifts)`);
   }

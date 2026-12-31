@@ -7,6 +7,7 @@
  *   • Raeka:   Raeka, vyrae, Rika
  *   • Paul:    Paul, Pao, Siopao
  *   • Ram:     Ram, Miguel, Liwanag
+ *   • Michyla: Michyla, Mio, Mich, Wiennie
  * Zero gifts or personal messages are hardcoded — configure them in /admin or via Send a Gift!
  */
 import crypto from 'node:crypto';
@@ -167,6 +168,12 @@ function makeInitialSeed(): LocalStore {
       username: 'ram',
       displayName: 'Ram',
       aliases: ['Ram', 'Miguel', 'Liwanag'],
+    },
+    {
+      id: '11111111-1111-4111-8111-111111111105',
+      username: 'michyla',
+      displayName: 'Michyla',
+      aliases: ['Michyla', 'Mio', 'Mich', 'Wiennie'],
     },
   ];
 
@@ -584,7 +591,7 @@ export function localApiPlugin(): Plugin {
                 santaDialogue: diag,
                 gifts,
                 letter: {
-                  dateLabel: 'Christmas Eve',
+                  dateLabel: 'Christmas & New Year',
                   greeting: `Dear ${target.displayName},`,
                   paragraphs:
                     gifts.length > 0

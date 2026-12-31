@@ -44,8 +44,8 @@ export const EndingOverlay: React.FC<EndingOverlayProps> = ({
   };
 
   return (
-    <div className="ending-overlay" role="region" aria-label="Christmas Farewell">
-      <h1 className="ending-headline">Merry Christmas, {recipient.displayName}.</h1>
+    <div className="ending-overlay" role="region" aria-label="Holiday Farewell">
+      <h1 className="ending-headline">Happy Holidays &amp; New Year, {recipient.displayName}.</h1>
       <p className="ending-sub">Wrapped with love.</p>
       <div className="ending-brand">WrapUp</div>
 
@@ -86,7 +86,7 @@ export const EndingOverlay: React.FC<EndingOverlayProps> = ({
                 htmlFor="wrapup-note-box"
                 style={{ display: 'block', fontFamily: 'var(--font-hand)', fontSize: '1.7rem', marginBottom: 8 }}
               >
-                Send a Christmas wish back
+                Send a holiday wish back
               </label>
               <textarea
                 id="wrapup-note-box"

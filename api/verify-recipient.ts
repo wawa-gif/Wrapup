@@ -176,7 +176,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       })),
       gifts,
       letter: {
-        dateLabel: 'Christmas Eve',
+        dateLabel: 'Christmas & New Year',
         greeting: `Dear ${displayName},`,
         paragraphs:
           gifts.length > 0

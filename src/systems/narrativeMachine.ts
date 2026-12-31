@@ -64,7 +64,7 @@ export const SEND_GIFT_INTRO_LINES: DialogueLine[] = [
 
 export const SEND_GIFT_FAREWELL_LINES: DialogueLine[] = [
   { speaker: 'Santa', text: "Wonderful! I'll make sure this reaches the right person.", expression: 'delighted', sfx: 'magic_chime' },
-  { speaker: 'Santa', text: 'Thank you for spreading a little Christmas magic.', expression: 'fond' },
+  { speaker: 'Santa', text: 'Thank you for spreading a little holiday & New Year magic.', expression: 'fond' },
 ];
 
 export const UNKNOWN_VISITOR_LINES: DialogueLine[] = [
@@ -119,7 +119,7 @@ export function buildPersonalizedLines(recipient: PublicRecipientPayload): Dialo
   if (count > 1) {
     return [
       { speaker: 'Santa', text: `Ah, ${name}! I remember you.`, expression: 'delighted' },
-      { speaker: 'Santa', text: "It seems you've been quite popular this Christmas.", expression: 'fond' },
+      { speaker: 'Santa', text: "It seems you've been quite popular this holiday season.", expression: 'fond' },
       {
         speaker: 'Santa',
         text: `There are ${count} presents here with your name on them!`,
@@ -133,7 +133,7 @@ export function buildPersonalizedLines(recipient: PublicRecipientPayload): Dialo
     { speaker: 'Santa', text: `Ah, ${name}!`, expression: 'delighted' },
     { speaker: 'Santa', text: 'Of course! I remember seeing your name on my list.', expression: 'checking_list', sfx: 'paper_rustle' },
     { speaker: 'Santa', text: 'Give me a moment...', expression: 'searching' },
-    { speaker: 'Santa', text: 'Someone wanted to make sure you received something special this Christmas.', expression: 'fond' },
+    { speaker: 'Santa', text: 'Someone wanted to make sure you received something special for the holidays.', expression: 'fond' },
     { speaker: 'Santa', text: 'I believe this belongs to you.', expression: 'warm', sfx: 'magic_chime' },
   ];
 }
@@ -143,7 +143,7 @@ export function buildFarewellLines(): DialogueLine[] {
     { speaker: 'Santa', text: "Well, I suppose it's time for you to head home.", expression: 'fond' },
     { speaker: 'Santa', text: "Remember, the best gifts aren't always the ones wrapped in paper.", expression: 'warm' },
     { speaker: 'Santa', text: 'Take care of yourself, little traveler.', expression: 'fond' },
-    { speaker: 'Santa', text: 'And Merry Christmas.', expression: 'delighted' },
+    { speaker: 'Santa', text: 'And Merry Christmas, and a Happy New Year!', expression: 'delighted' },
   ];
 }
 
@@ -156,7 +156,7 @@ export function buildGenericRecipient(enteredName: string): PublicRecipientPaylo
     isGenericFallback: true,
     santaDialogue: [
       { text: `Well then, ${safeName}, even if no private parcel is waiting on my shelf tonight...`, expression: 'warm' },
-      { text: 'No traveler leaves my cabin empty-handed on Christmas Eve.', expression: 'delighted' },
+      { text: 'No traveler leaves my cabin empty-handed during the winter holidays.', expression: 'delighted' },
       { text: 'Here is a small keepsake from the firelight.', expression: 'fond' },
     ],
     gifts: [
@@ -186,11 +186,11 @@ export function buildGenericRecipient(enteredName: string): PublicRecipientPaylo
       greeting: `Dear ${safeName},`,
       paragraphs: [
         'Thank you for wandering through the snow tonight and knocking on the cabin door.',
-        'Christmas has always belonged to anyone willing to pause, listen to the wind, and look up at the stars.',
+        'The holidays and the turning of a new year have always belonged to anyone willing to pause, listen to the wind, and look up at the stars.',
         'May your season be calm, bright, and full of quiet kindness.',
       ],
       signature: 'Warmly, Santa',
-      dateLabel: 'Christmas Eve',
+      dateLabel: 'Christmas & New Year',
     },
   };
 }

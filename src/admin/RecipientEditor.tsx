@@ -88,7 +88,7 @@ export const RecipientEditor: React.FC<RecipientEditorProps> = ({
     }
     await onSaveGift({
       recipientId: profile.id,
-      title: `A Christmas Gift for ${profile.displayName}`,
+      title: `A Holiday Gift for ${profile.displayName}`,
       description: 'Wrapped with care.',
       message: '',
       giftType: 'letter',

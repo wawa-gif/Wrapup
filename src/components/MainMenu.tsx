@@ -37,7 +37,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           <span>·</span>
           <span>✧</span>
           <span>·</span>
-          <span>DEC 25</span>
+          <span>DEC 25 · JAN 1</span>
         </div>
 
         <h1 className="menu-title">WrapUp</h1>

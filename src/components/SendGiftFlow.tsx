@@ -13,7 +13,7 @@ interface SendGiftFlowProps {
 }
 
 const GIFT_TYPES: Array<{ value: GiftType; label: string }> = [
-  { value: 'letter', label: 'Personalized Christmas Letter' },
+  { value: 'letter', label: 'Personalized Holiday Letter' },
   { value: 'photo', label: 'Photograph' },
   { value: 'photo_album', label: 'Photo Album' },
   { value: 'video', label: 'Video Greeting' },
@@ -425,7 +425,7 @@ export const SendGiftFlow: React.FC<SendGiftFlowProps> = ({
           <div className="room-grid-2" style={{ alignItems: 'start' }}>
             <div>
               <div className="room-field">
-                <label>Personal Christmas Message</label>
+                <label>Personal Holiday Message</label>
                 <textarea
                   style={{ minHeight: 120 }}
                   value={draft.message}

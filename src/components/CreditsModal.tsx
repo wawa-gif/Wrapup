@@ -13,7 +13,7 @@ export const CreditsModal: React.FC<CreditsModalProps> = ({ onClose }) => (
     >
       <h2>Credits</h2>
       <p style={{ fontSize: '1.22rem', lineHeight: 1.65, color: 'var(--ink-dark)' }}>
-        <strong>WrapUp</strong> was crafted as a quiet, intimate Christmas keepsake — a small snowy walk,
+        <strong>WrapUp</strong> was crafted as a quiet, intimate Christmas &amp; New Year keepsake — a small snowy walk,
         a crackling hearth, and something waiting under the tree.
       </p>
       <p style={{ fontStyle: 'italic', color: 'var(--ink-soft)', lineHeight: 1.6 }}>
