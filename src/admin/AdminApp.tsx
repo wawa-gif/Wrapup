@@ -222,7 +222,7 @@ export default function AdminApp() {
           ) : (
             <div className="admin-card">
               <p className="admin-inline-note">
-                Select a recipient profile (Chelsea, Raeka, Paul, Ram...) to configure aliases, custom Santa dialogue, claim invitations, and gifts.
+                Select a recipient profile (Chelsea, Raeka, Paul, Ram, Michyla...) to configure aliases, custom Santa dialogue, claim invitations, and gifts.
               </p>
             </div>
           )}

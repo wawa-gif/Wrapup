@@ -536,7 +536,7 @@ function main() {
       dialogue: [
         { id: '44444444-4444-4444-8444-444444441501', text: 'Ah, [Name]! Welcome in from the midnight snow — just in time to ring in the New Year!', expression: 'delighted' },
         { id: '44444444-4444-4444-8444-444444441502', text: 'Let me check my brass-bound ledger... yes, your name is right here beside the firelight.', expression: 'checking_list' },
-        { id: '44444444-4444-4444-8444-444444441503', text: 'Someone wanted to make sure you started the year with something special waiting under the tree.', expression: 'warm' },
+        { id: '44444444-4444-4444-8444-444444441503', text: 'Someone wanted to make sure you started the year with something special waiting beside the midnight clock.', expression: 'warm' },
       ],
       gifts: [],
     },

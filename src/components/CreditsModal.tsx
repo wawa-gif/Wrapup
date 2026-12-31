@@ -13,8 +13,8 @@ export const CreditsModal: React.FC<CreditsModalProps> = ({ onClose }) => (
     >
       <h2>Credits</h2>
       <p style={{ fontSize: '1.22rem', lineHeight: 1.65, color: 'var(--ink-dark)' }}>
-        <strong>WrapUp</strong> was crafted as a quiet, intimate Christmas &amp; New Year keepsake — a small snowy walk,
-        a crackling hearth, and something waiting under the tree.
+        <strong>WrapUp</strong> was crafted as a quiet, intimate New Year&apos;s keepsake — a snowy midnight walk,
+        distant fireworks, a crackling hearth, and something waiting for the year ahead.
       </p>
       <p style={{ fontStyle: 'italic', color: 'var(--ink-soft)', lineHeight: 1.6 }}>
         Layered 2D pixel-art world &amp; expressive close-up cutscenes rendered in PixiJS &amp; Canvas.

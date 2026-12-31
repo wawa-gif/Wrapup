@@ -124,7 +124,7 @@ export const GiftEditorCard: React.FC<GiftEditorCardProps> = ({
       </div>
 
       <div className="admin-field">
-        <label>Personal Holiday Message (shown on parchment)</label>
+        <label>Personal New Year Message (shown on parchment)</label>
         <textarea value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} />
       </div>
 

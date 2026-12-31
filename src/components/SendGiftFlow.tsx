@@ -13,7 +13,7 @@ interface SendGiftFlowProps {
 }
 
 const GIFT_TYPES: Array<{ value: GiftType; label: string }> = [
-  { value: 'letter', label: 'Personalized Holiday Letter' },
+  { value: 'letter', label: 'Personalized New Year Letter' },
   { value: 'photo', label: 'Photograph' },
   { value: 'photo_album', label: 'Photo Album' },
   { value: 'video', label: 'Video Greeting' },
@@ -55,7 +55,7 @@ export const SendGiftFlow: React.FC<SendGiftFlowProps> = ({
     message: '',
     payload: {},
     assets: [],
-    wrapping: { paperColor: '#7F312C', ribbonColor: '#E8BA7C', tagColor: '#F0EBDF', pattern: 'stars' },
+    wrapping: { paperColor: '#273D66', ribbonColor: '#E8BA7C', tagColor: '#F0EBDF', pattern: 'stars' },
     isAnonymous: false,
     deliveryDate: '',
     pin: '',
@@ -425,7 +425,7 @@ export const SendGiftFlow: React.FC<SendGiftFlowProps> = ({
           <div className="room-grid-2" style={{ alignItems: 'start' }}>
             <div>
               <div className="room-field">
-                <label>Personal Holiday Message</label>
+                <label>Personal New Year Message</label>
                 <textarea
                   style={{ minHeight: 120 }}
                   value={draft.message}

@@ -46,25 +46,25 @@ export const CUTSCENE_INVITATION_LINES: DialogueLine[] = [
 ];
 
 export const SANTA_INTRO_LINES: DialogueLine[] = [
-  { speaker: 'Santa', text: 'Ho, ho, ho! Come in, come in.', expression: 'delighted' },
-  { speaker: 'Santa', text: 'You must be freezing out there.', expression: 'warm' },
-  { speaker: 'Santa', text: "I wasn't expecting another visitor tonight.", expression: 'thinking' },
-  { speaker: 'Santa', text: 'Although... folks have been leaving quite a few special presents with me.', expression: 'fond' },
+  { speaker: 'Santa', text: 'Ho, ho, ho! Happy New Year! Come in, come in.', expression: 'delighted' },
+  { speaker: 'Santa', text: "You must be freezing out there on New Year's night.", expression: 'warm' },
+  { speaker: 'Santa', text: "I wasn't expecting another visitor after midnight.", expression: 'thinking' },
+  { speaker: 'Santa', text: "Although... folks have been leaving quite a few special New Year's presents with me.", expression: 'fond' },
   { speaker: 'Santa', text: 'Tell me, little traveler.', expression: 'warm' },
   { speaker: 'Santa', text: 'What is your name?', expression: 'warm' },
 ];
 
 export const SEND_GIFT_INTRO_LINES: DialogueLine[] = [
-  { speaker: 'Santa', text: 'Ho, ho, ho! Another visitor!', expression: 'delighted' },
+  { speaker: 'Santa', text: 'Ho, ho, ho! Happy New Year, visitor!', expression: 'delighted' },
   { speaker: 'Santa', text: "Oh? You're not here to receive a present?", expression: 'surprised' },
-  { speaker: 'Santa', text: "You're here to leave one for someone else?", expression: 'fond' },
+  { speaker: 'Santa', text: "You're here to leave a New Year's gift for someone else?", expression: 'fond' },
   { speaker: 'Santa', text: 'How wonderful.', expression: 'delighted' },
   { speaker: 'Santa', text: 'Tell me, who is this special person?', expression: 'warm' },
 ];
 
 export const SEND_GIFT_FAREWELL_LINES: DialogueLine[] = [
   { speaker: 'Santa', text: "Wonderful! I'll make sure this reaches the right person.", expression: 'delighted', sfx: 'magic_chime' },
-  { speaker: 'Santa', text: 'Thank you for spreading a little holiday & New Year magic.', expression: 'fond' },
+  { speaker: 'Santa', text: 'Thank you for starting the New Year with a little magic.', expression: 'fond' },
 ];
 
 export const UNKNOWN_VISITOR_LINES: DialogueLine[] = [
@@ -119,7 +119,7 @@ export function buildPersonalizedLines(recipient: PublicRecipientPayload): Dialo
   if (count > 1) {
     return [
       { speaker: 'Santa', text: `Ah, ${name}! I remember you.`, expression: 'delighted' },
-      { speaker: 'Santa', text: "It seems you've been quite popular this holiday season.", expression: 'fond' },
+      { speaker: 'Santa', text: "It seems you've been quite popular this New Year!", expression: 'fond' },
       {
         speaker: 'Santa',
         text: `There are ${count} presents here with your name on them!`,
@@ -133,7 +133,7 @@ export function buildPersonalizedLines(recipient: PublicRecipientPayload): Dialo
     { speaker: 'Santa', text: `Ah, ${name}!`, expression: 'delighted' },
     { speaker: 'Santa', text: 'Of course! I remember seeing your name on my list.', expression: 'checking_list', sfx: 'paper_rustle' },
     { speaker: 'Santa', text: 'Give me a moment...', expression: 'searching' },
-    { speaker: 'Santa', text: 'Someone wanted to make sure you received something special for the holidays.', expression: 'fond' },
+    { speaker: 'Santa', text: 'Someone wanted to make sure you started the New Year with something special.', expression: 'fond' },
     { speaker: 'Santa', text: 'I believe this belongs to you.', expression: 'warm', sfx: 'magic_chime' },
   ];
 }
@@ -142,8 +142,8 @@ export function buildFarewellLines(): DialogueLine[] {
   return [
     { speaker: 'Santa', text: "Well, I suppose it's time for you to head home.", expression: 'fond' },
     { speaker: 'Santa', text: "Remember, the best gifts aren't always the ones wrapped in paper.", expression: 'warm' },
-    { speaker: 'Santa', text: 'Take care of yourself, little traveler.', expression: 'fond' },
-    { speaker: 'Santa', text: 'And Merry Christmas, and a Happy New Year!', expression: 'delighted' },
+    { speaker: 'Santa', text: 'Take care of yourself in the year ahead, little traveler.', expression: 'fond' },
+    { speaker: 'Santa', text: 'And Happy New Year!', expression: 'delighted' },
   ];
 }
 
@@ -156,8 +156,8 @@ export function buildGenericRecipient(enteredName: string): PublicRecipientPaylo
     isGenericFallback: true,
     santaDialogue: [
       { text: `Well then, ${safeName}, even if no private parcel is waiting on my shelf tonight...`, expression: 'warm' },
-      { text: 'No traveler leaves my cabin empty-handed during the winter holidays.', expression: 'delighted' },
-      { text: 'Here is a small keepsake from the firelight.', expression: 'fond' },
+      { text: "No traveler leaves my cabin empty-handed on New Year's night.", expression: 'delighted' },
+      { text: 'Here is a small keepsake from the midnight firelight.', expression: 'fond' },
     ],
     gifts: [
       {
@@ -165,16 +165,16 @@ export function buildGenericRecipient(enteredName: string): PublicRecipientPaylo
         senderId: null,
         senderName: 'Santa',
         recipientId: 'generic-traveler',
-        title: 'A Winter Blessing',
-        description: 'A small keepsake from Santa’s fireplace for every wandering soul.',
+        title: "A New Year's Blessing",
+        description: "A small keepsake from Santa's midnight fireplace for every wandering soul.",
         message:
-          'May the quiet magic of winter bring you warmth when the nights run long, gentle company when you need it most, and small moments worth keeping all year through.',
+          'May 2027 bring you warmth when the nights run long, gentle company when you need it most, and small moments worth keeping all year through.',
         giftType: 'letter',
         payload: {
-          body: 'May the quiet magic of winter bring you warmth when the nights run long, gentle company when you need it most, and small moments worth keeping all year through.',
+          body: 'May 2027 bring you warmth when the nights run long, gentle company when you need it most, and small moments worth keeping all year through.',
         },
         assets: [],
-        wrapping: { paperColor: '#2B4263', ribbonColor: '#E8BA7C', tagColor: '#F0EBDF', pattern: 'stars' },
+        wrapping: { paperColor: '#273D66', ribbonColor: '#E8BA7C', tagColor: '#F0EBDF', pattern: 'stars' },
         isAnonymous: false,
         status: 'wrapped',
         deliveryDate: null,
@@ -185,12 +185,12 @@ export function buildGenericRecipient(enteredName: string): PublicRecipientPaylo
     letter: {
       greeting: `Dear ${safeName},`,
       paragraphs: [
-        'Thank you for wandering through the snow tonight and knocking on the cabin door.',
-        'The holidays and the turning of a new year have always belonged to anyone willing to pause, listen to the wind, and look up at the stars.',
-        'May your season be calm, bright, and full of quiet kindness.',
+        'Thank you for wandering through the midnight snow tonight and knocking on the cabin door.',
+        'The turning of a new year has always belonged to anyone willing to pause, watch the fireworks drift across the sky, and look up at the stars.',
+        'May 2027 be calm, bright, and full of quiet kindness.',
       ],
       signature: 'Warmly, Santa',
-      dateLabel: 'Christmas & New Year',
+      dateLabel: "New Year's 2027",
     },
   };
 }

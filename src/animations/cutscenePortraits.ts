@@ -15,12 +15,12 @@ export const PORTRAIT_W = 224;
 export const PORTRAIT_H = 196;
 
 const OUTLINE = '#241612';
-const COAT_LIT = '#bd4c40';
-const COAT_MID = '#91322c';
-const COAT_SHD = '#5e1e1a';
-const COAT_RIM = '#f0a06e';
-const KNIT_LIT = '#466a54';
-const KNIT_SHD = '#263d30';
+const COAT_LIT = '#3a5788';
+const COAT_MID = '#273d66';
+const COAT_SHD = '#182644';
+const COAT_RIM = '#e8ba7c';
+const KNIT_LIT = '#c79348';
+const KNIT_SHD = '#7d5624';
 const FUR_LIT = '#fff7ec';
 const FUR_MID = '#e9dfd2';
 const FUR_SHD = '#b8afa4';
@@ -153,7 +153,7 @@ export function getSantaCutsceneFrame(
     // Subtle velvet shoulder fold crease
     if (y > 158) {
       px(ctx, cx - 38 + Math.floor((y - 158) * 0.16), y, 1, 1, COAT_SHD);
-      px(ctx, cx + 36 - Math.floor((y - 158) * 0.12), y, 1, 1, '#491613');
+      px(ctx, cx + 36 - Math.floor((y - 158) * 0.12), y, 1, 1, '#121d33');
     }
   }
   drawArc(ctx, cx, 174, 86, 32, Math.PI * 1.12, Math.PI * 1.88, 2, OUTLINE);
@@ -162,7 +162,7 @@ export function getSantaCutsceneFrame(
   for (let y = 142; y <= 156; y++) {
     for (let x = cx - 26; x <= cx + 26; x++) {
       const isKnit = ((x + y) & 3) === 0;
-      px(ctx, x, y, 1, 1, x < cx - 2 ? (isKnit ? '#578267' : KNIT_LIT) : isKnit ? '#324f3e' : KNIT_SHD);
+      px(ctx, x, y, 1, 1, x < cx - 2 ? (isKnit ? '#deb066' : KNIT_LIT) : isKnit ? '#966a2e' : KNIT_SHD);
     }
   }
 
@@ -191,7 +191,7 @@ export function getSantaCutsceneFrame(
   drawArc(ctx, cx + 5, 56 + leanY, 52, 36, Math.PI * 1.04, Math.PI * 1.9, 2, OUTLINE);
   drawArc(ctx, cx + 3, 57 + leanY, 49, 32, Math.PI * 1.08, Math.PI * 1.5, 2, COAT_RIM);
   // Organic cap droop fold crease
-  drawArc(ctx, cx + 44, 54 + leanY, 22, 14, Math.PI * 1.15, Math.PI * 1.75, 1, '#4c1814');
+  drawArc(ctx, cx + 44, 54 + leanY, 22, 14, Math.PI * 1.15, Math.PI * 1.75, 1, '#121d33');
   // Fluffy pom-pom
   drawLitEllipse(ctx, cx + 88, 79 + leanY, 14, 13, FUR_LIT, FUR_MID, FUR_SHD, -5);
 

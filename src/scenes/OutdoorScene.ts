@@ -32,10 +32,11 @@ interface FireworkBurst {
   color: number;
   elapsed: number;
   riseDuration: number;
+  flashAlpha: number;
   sparks: FireworkSpark[];
 }
 
-const FIREWORK_PALETTE = [0xffe599, 0xf29c8a, 0x9bd6ff, 0xd8c3ff, 0xffe8c2];
+const FIREWORK_PALETTE = [0xffe694, 0xffb86c, 0xf79aa0, 0x8fd8ff, 0xd9c2ff];
 
 export class OutdoorScene {
   public readonly container = new Container();
@@ -53,7 +54,7 @@ export class OutdoorScene {
   private readonly stars: Star[] = [];
   private readonly fireworksLayer = new Container();
   private readonly activeFireworks: FireworkBurst[] = [];
-  private fireworkCooldown = 1.6;
+  private fireworkCooldown = 0.25;
   private readonly snowFar: SnowSystem;
   private readonly snowNear: SnowSystem;
   private readonly smoke: SmokeSystem;
@@ -473,10 +474,10 @@ export class OutdoorScene {
   }
 
   private spawnFirework(): void {
-    const targetX = Math.random() < 0.72 ? 145 + Math.random() * 125 : 422 + Math.random() * 40;
-    const targetY = 24 + Math.random() * 52;
+    const targetX = Math.random() < 0.72 ? 115 + Math.random() * 165 : 415 + Math.random() * 52;
+    const targetY = 18 + Math.random() * 64;
     const startY = 128 + Math.random() * 18;
-    const startX = targetX + (Math.random() - 0.5) * 14;
+    const startX = targetX + (Math.random() - 0.5) * 16;
     const color = FIREWORK_PALETTE[Math.floor(Math.random() * FIREWORK_PALETTE.length)];
     const gfx = new Graphics();
     this.fireworksLayer.addChild(gfx);
@@ -489,16 +490,17 @@ export class OutdoorScene {
       targetY,
       color,
       elapsed: 0,
-      riseDuration: 0.65,
+      riseDuration: 0.62,
+      flashAlpha: 0,
       sparks: [],
     });
   }
 
   private updateFireworks(dtSec: number): void {
     this.fireworkCooldown -= dtSec;
-    if (this.fireworkCooldown <= 0 && this.activeFireworks.length < 3) {
+    if (this.fireworkCooldown <= 0 && this.activeFireworks.length < 4) {
       this.spawnFirework();
-      this.fireworkCooldown = 3.2 + Math.random() * 2.6;
+      this.fireworkCooldown = 1.5 + Math.random() * 1.1;
     }
 
     for (let i = this.activeFireworks.length - 1; i >= 0; i--) {
@@ -511,56 +513,85 @@ export class OutdoorScene {
         const ease = 1 - (1 - t) * (1 - t);
         const x = fw.startX + (fw.targetX - fw.startX) * ease;
         const y = fw.startY + (fw.targetY - fw.startY) * ease;
-        fw.gfx.rect(Math.round(x), Math.round(y), 1, 2).fill({ color: 0xffe8c2, alpha: 0.78 });
+        fw.gfx.rect(Math.round(x), Math.round(y), 2, 2).fill({ color: 0xfff2cc, alpha: 0.92 });
         // Fading pixel trail behind rising rocket
-        for (let k = 1; k <= 3; k++) {
-          const prevT = Math.max(0, t - k * 0.09);
+        for (let k = 1; k <= 4; k++) {
+          const prevT = Math.max(0, t - k * 0.08);
           const prevEase = 1 - (1 - prevT) * (1 - prevT);
           const tx = fw.startX + (fw.targetX - fw.startX) * prevEase;
           const ty = fw.startY + (fw.targetY - fw.startY) * prevEase;
           fw.gfx.rect(Math.round(tx), Math.round(ty), 1, 1).fill({
             color: fw.color,
-            alpha: (0.42 - k * 0.1) * (1 - t * 0.25),
+            alpha: (0.62 - k * 0.12) * (1 - t * 0.2),
           });
         }
 
         if (t >= 1) {
           fw.phase = 'burst';
           fw.elapsed = 0;
-          const count = 10 + Math.floor(Math.random() * 5);
-          for (let s = 0; s < count; s++) {
-            const angle = (Math.PI * 2 * s) / count + (Math.random() - 0.5) * 0.28;
-            const speed = 12 + Math.random() * 22;
-            const maxLife = 1.25 + Math.random() * 0.4;
+          fw.flashAlpha = 0.65;
+          // Outer concentric ring
+          const outerCount = 14 + Math.floor(Math.random() * 5);
+          for (let s = 0; s < outerCount; s++) {
+            const angle = (Math.PI * 2 * s) / outerCount + (Math.random() - 0.5) * 0.24;
+            const speed = 16 + Math.random() * 22;
+            const maxLife = 1.35 + Math.random() * 0.45;
             fw.sparks.push({
               x: fw.targetX,
               y: fw.targetY,
               vx: Math.cos(angle) * speed,
               vy: Math.sin(angle) * speed,
-              size: s % 4 === 0 ? 2 : 1,
-              color: s % 5 === 0 ? 0xf0ebdf : fw.color,
+              size: s % 3 === 0 ? 2 : 1,
+              color: s % 5 === 0 ? 0xf6efe0 : fw.color,
               life: 0,
               maxLife,
               phase: Math.random() * Math.PI * 2,
             });
           }
+          // Inner warm-white core ring
+          for (let s = 0; s < 8; s++) {
+            const angle = (Math.PI * 2 * s) / 8 + (Math.random() - 0.5) * 0.3;
+            const speed = 6 + Math.random() * 8;
+            fw.sparks.push({
+              x: fw.targetX,
+              y: fw.targetY,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              size: 1,
+              color: 0xfff5d4,
+              life: 0,
+              maxLife: 0.9 + Math.random() * 0.3,
+              phase: Math.random() * Math.PI * 2,
+            });
+          }
         }
       } else {
-        let alive = false;
+        if (fw.flashAlpha > 0.01) {
+          fw.gfx.circle(Math.round(fw.targetX), Math.round(fw.targetY), 12).fill({
+            color: fw.color,
+            alpha: fw.flashAlpha * 0.38,
+          });
+          fw.gfx.circle(Math.round(fw.targetX), Math.round(fw.targetY), 5).fill({
+            color: 0xfff7dc,
+            alpha: fw.flashAlpha * 0.72,
+          });
+          fw.flashAlpha = Math.max(0, fw.flashAlpha - dtSec * 1.9);
+        }
+        let alive = fw.flashAlpha > 0.01;
         for (const sp of fw.sparks) {
           sp.life += dtSec;
           if (sp.life >= sp.maxLife) continue;
           alive = true;
           sp.x += sp.vx * dtSec;
           sp.y += sp.vy * dtSec;
-          sp.vx *= 0.982;
-          sp.vy = sp.vy * 0.982 + 14 * dtSec;
+          sp.vx *= 0.978;
+          sp.vy = sp.vy * 0.978 + 13 * dtSec;
           const ratio = sp.life / sp.maxLife;
-          const fade = Math.pow(1 - ratio, 1.5);
-          const twinkle = 0.72 + 0.28 * Math.sin(this.elapsed * 18 + sp.phase);
+          const fade = Math.pow(1 - ratio, 1.35);
+          const twinkle = 0.74 + 0.26 * Math.sin(this.elapsed * 20 + sp.phase);
           fw.gfx
             .rect(Math.round(sp.x), Math.round(sp.y), sp.size, sp.size)
-            .fill({ color: sp.color, alpha: 0.72 * fade * twinkle });
+            .fill({ color: sp.color, alpha: 0.92 * fade * twinkle });
         }
         if (!alive) {
           this.fireworksLayer.removeChild(fw.gfx);

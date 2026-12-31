@@ -591,7 +591,7 @@ export function localApiPlugin(): Plugin {
                 santaDialogue: diag,
                 gifts,
                 letter: {
-                  dateLabel: 'Christmas & New Year',
+                  dateLabel: "New Year's 2027",
                   greeting: `Dear ${target.displayName},`,
                   paragraphs:
                     gifts.length > 0

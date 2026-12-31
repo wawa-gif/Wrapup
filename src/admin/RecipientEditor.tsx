@@ -88,12 +88,12 @@ export const RecipientEditor: React.FC<RecipientEditorProps> = ({
     }
     await onSaveGift({
       recipientId: profile.id,
-      title: `A Holiday Gift for ${profile.displayName}`,
+      title: `A New Year's Gift for ${profile.displayName}`,
       description: 'Wrapped with care.',
       message: '',
       giftType: 'letter',
       payload: { body: '' },
-      wrapping: { paperColor: '#7F312C', ribbonColor: '#E8BA7C', tagColor: '#F0EBDF', pattern: 'stars' },
+      wrapping: { paperColor: '#273D66', ribbonColor: '#E8BA7C', tagColor: '#F0EBDF', pattern: 'stars' },
       isAnonymous: false,
     });
   };

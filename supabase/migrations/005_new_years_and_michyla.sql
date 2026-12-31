@@ -21,7 +21,7 @@ on conflict (profile_id, normalized_alias) do nothing;
 insert into public.personalized_dialogue (id, recipient_id, dialogue_text, sequence_order, expression) values
   ('44444444-4444-4444-8444-444444441501', '11111111-1111-4111-8111-111111111105', 'Ah, [Name]! Welcome in from the midnight snow — just in time to ring in the New Year!', 1, 'delighted'),
   ('44444444-4444-4444-8444-444444441502', '11111111-1111-4111-8111-111111111105', 'Let me check my brass-bound ledger... yes, your name is right here beside the firelight.', 2, 'checking_list'),
-  ('44444444-4444-4444-8444-444444441503', '11111111-1111-4111-8111-111111111105', 'Someone wanted to make sure you started the year with something special waiting under the tree.', 3, 'warm')
+  ('44444444-4444-4444-8444-444444441503', '11111111-1111-4111-8111-111111111105', 'Someone wanted to make sure you started the year with something special waiting beside the midnight clock.', 3, 'warm')
 on conflict (id) do update set
   dialogue_text = excluded.dialogue_text,
   expression = excluded.expression,

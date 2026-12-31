@@ -10,9 +10,9 @@ import { getSantaCutsceneFrame, PORTRAIT_H, PORTRAIT_W } from './cutscenePortrai
  */
 
 const INK = '#241612';
-const COAT_LIT = '#bd4c40';
-const COAT_MID = '#91322c';
-const COAT_SHD = '#5e1e1a';
+const COAT_LIT = '#3a5788';
+const COAT_MID = '#273d66';
+const COAT_SHD = '#182644';
 const FUR_LIT = '#fff7ec';
 const FUR_MID = '#e9dfd2';
 const NAVY_LIT = '#3d5a86';
@@ -25,9 +25,9 @@ const HAIR_MID = '#3d2c26';
 const SKIN_LIT = '#fce2c4';
 const SKIN_MID = '#ecc09a';
 const SKIN_SHD = '#c78f6c';
-const SCARF_LIT = '#cb594e';
-const SCARF_MID = '#a83f37';
-const SCARF_SHD = '#7c2b25';
+const SCARF_LIT = '#dfa052';
+const SCARF_MID = '#bd7b33';
+const SCARF_SHD = '#8a541e';
 const GOLD_LIT = '#ffd996';
 const GOLD_MID = '#e8ba7c';
 
@@ -272,76 +272,67 @@ function drawTimberWall(ctx: CanvasRenderingContext2D, x0: number, y0: number, w
   }
 }
 
-/* Helper: draw lush multi-tiered decorated pixel Christmas tree */
-function drawLushTree(
+/* Helper: draw tall New Year's Midnight Grandfather Clock + Star Lanterns & Balloons */
+function drawMidnightClockAndLanterns(
   ctx: CanvasRenderingContext2D,
   cx: number,
   baseY: number,
   scale = 1,
 ) {
-  // Trunk
-  px(ctx, cx - Math.round(5 * scale), baseY - Math.round(14 * scale), Math.round(10 * scale), Math.round(16 * scale), '#3a2117');
-  const tiers = 5;
-  for (let t = 0; t < tiers; t++) {
-    const f = t / (tiers - 1);
-    const ty = baseY - Math.round((12 + f * 78) * scale);
-    const tw = Math.round((78 - f * 52) * scale);
-    const th = Math.round((30 - f * 6) * scale);
-    for (let r = 0; r < th; r++) {
-      const span = Math.max(2, Math.round((r / th) * tw));
-      const rx = cx - Math.floor(span / 2);
-      const ry = ty - th + r;
-      const shade = r < th * 0.35 ? '#2d5c45' : r < th * 0.72 ? '#214635' : '#163125';
-      px(ctx, rx, ry, span, 1, shade);
-      // Warm left rim light from fireplace
-      if (span > 4) px(ctx, rx, ry, Math.max(1, Math.floor(span * 0.12)), 1, '#3d7053');
-    }
-    // Scalloped bough tips along bottom edge
-    for (let s = -Math.floor(tw / 2) + 2; s < Math.floor(tw / 2) - 2; s += Math.max(5, Math.round(7 * scale))) {
-      px(ctx, cx + s, ty, Math.max(2, Math.round(4 * scale)), Math.max(1, Math.round(2 * scale)), '#152e23');
-    }
-  }
-  // Golden tinsel garlands
-  const garlands = [
-    [baseY - Math.round(76 * scale), Math.round(18 * scale)],
-    [baseY - Math.round(52 * scale), Math.round(28 * scale)],
-    [baseY - Math.round(28 * scale), Math.round(35 * scale)],
-  ];
-  for (const [gy, hw] of garlands) {
-    for (let dx = -hw; dx <= hw; dx++) {
-      const drop = Math.round(Math.cos((dx / Math.max(1, hw)) * Math.PI * 0.5) * 5 * scale);
-      if ((dx & 1) === 0) px(ctx, cx + dx, gy + drop, 2, 1, GOLD_MID);
-    }
-  }
-  // Vintage ornaments with bright specular dots
-  const orns: Array<[number, number, string]> = [
-    [-12, 72, '#b84a41'], [11, 66, GOLD_MID], [-18, 48, GOLD_MID], [16, 46, '#b84a41'],
-    [-2, 42, '#8daacd'], [-24, 24, '#b84a41'], [4, 26, GOLD_MID], [24, 22, '#8daacd'],
-  ];
-  for (const [ox, oy, col] of orns) {
-    const pxX = cx + Math.round(ox * scale);
-    const pxY = baseY - Math.round(oy * scale);
-    disc(ctx, pxX, pxY, Math.max(2, Math.round(2.5 * scale)), col);
-    px(ctx, pxX - 1, pxY - 1, 1, 1, '#fff5dc');
-  }
-  // Twinkling warm fairy bulbs
-  for (const [lx, ly] of [[-7, 82], [8, 76], [-14, 58], [6, 56], [-10, 34], [18, 32], [-22, 18], [16, 16]]) {
-    px(ctx, cx + Math.round(lx * scale), baseY - Math.round(ly * scale), 2, 2, '#fff5cf');
-  }
-  // Radiant star topper
-  const sy = baseY - Math.round(108 * scale);
-  const sg = ctx.createRadialGradient(cx, sy, 1, cx, sy, Math.round(18 * scale));
+  const s = (n: number) => Math.round(n * scale);
+  // Balloon strings
+  px(ctx, cx - s(24), baseY - s(76), 1, s(60), 'rgba(232,186,124,0.45)');
+  px(ctx, cx + s(24), baseY - s(82), 1, s(66), 'rgba(232,186,124,0.45)');
+  // Floating champagne-gold & midnight-navy balloons
+  disc(ctx, cx - s(24), baseY - s(76), Math.max(4, s(7)), GOLD_MID);
+  px(ctx, cx - s(26), baseY - s(79), Math.max(1, s(2)), Math.max(1, s(2)), '#fff5d4');
+  disc(ctx, cx + s(24), baseY - s(82), Math.max(4, s(8)), '#273d66');
+  px(ctx, cx + s(22), baseY - s(85), Math.max(1, s(2)), Math.max(1, s(2)), '#9bd6ff');
+  disc(ctx, cx + s(20), baseY - s(66), Math.max(3, s(5)), '#d9988c');
+
+  // Walnut grandfather clock base & case
+  px(ctx, cx - s(18), baseY - s(14), s(36), s(14), '#2f1c14');
+  px(ctx, cx - s(14), baseY - s(68), s(28), s(56), '#462a1d');
+  px(ctx, cx - s(12), baseY - s(66), s(24), s(52), '#331e15');
+  px(ctx, cx - s(14), baseY - s(68), Math.max(1, s(2)), s(56), '#623d2a');
+  // Glass pendulum window & gleaming brass bob
+  px(ctx, cx - s(8), baseY - s(62), s(16), s(44), '#1c120e');
+  px(ctx, cx - 1, baseY - s(60), 2, s(28), '#c89b56');
+  disc(ctx, cx, baseY - s(28), Math.max(3, s(4)), GOLD_MID);
+  px(ctx, cx - 1, baseY - s(29), 1, 1, '#fff5d4');
+
+  // Clock hood & carved pediment
+  px(ctx, cx - s(18), baseY - s(96), s(36), s(29), '#4e2f20');
+  px(ctx, cx - s(20), baseY - s(98), s(40), Math.max(2, s(3)), '#6a422d');
+  px(ctx, cx - s(14), baseY - s(103), s(28), s(6), '#4e2f20');
+  // Radiant golden finial star atop clock
+  const sy = baseY - s(110);
+  const sg = ctx.createRadialGradient(cx, sy, 1, cx, sy, s(18));
   sg.addColorStop(0, 'rgba(255,244,196,0.9)');
   sg.addColorStop(0.45, 'rgba(232,186,124,0.34)');
   sg.addColorStop(1, 'rgba(232,186,124,0)');
   ctx.fillStyle = sg;
-  ctx.fillRect(cx - Math.round(20 * scale), sy - Math.round(20 * scale), Math.round(40 * scale), Math.round(40 * scale));
-  px(ctx, cx - 1, sy - Math.round(6 * scale), 2, Math.round(12 * scale), '#ffe69e');
-  px(ctx, cx - Math.round(6 * scale), sy - 1, Math.round(12 * scale), 2, '#ffe69e');
+  ctx.fillRect(cx - s(20), sy - s(20), s(40), s(40));
+  px(ctx, cx - 1, sy - s(5), 2, s(10), '#ffe69e');
+  px(ctx, cx - s(5), sy - 1, s(10), 2, '#ffe69e');
   px(ctx, cx - 2, sy - 2, 4, 4, '#fff8de');
+
+  // Glowing cream-and-gold clock face reading 12:00
+  disc(ctx, cx, baseY - s(82), Math.max(6, s(11)), '#c99b56');
+  disc(ctx, cx, baseY - s(82), Math.max(5, s(9)), '#f6efe0');
+  px(ctx, cx - 1, baseY - s(89), 2, s(8), INK);
+  px(ctx, cx - 1, baseY - s(82), s(3), 1, '#b88236');
+
+  // Flanking golden paper star lanterns
+  for (const lx of [cx - s(28), cx + s(28)]) {
+    const ly = baseY - s(96);
+    px(ctx, lx - 1, ly - s(5), 2, s(10), '#ffe69e');
+    px(ctx, lx - s(5), ly - 1, s(10), 2, '#ffe69e');
+    disc(ctx, lx, ly, Math.max(2, s(2)), '#fff8de');
+  }
 }
 
-/* Helper: draw tufted crimson wingback armchair */
+/* Helper: draw tufted midnight-navy velvet wingback armchair */
 function drawWingbackChair(ctx: CanvasRenderingContext2D, cx: number, floorY: number, scale = 1) {
   const s = (n: number) => Math.round(n * scale);
   // Chair shadow
@@ -350,21 +341,21 @@ function drawWingbackChair(ctx: CanvasRenderingContext2D, cx: number, floorY: nu
   px(ctx, cx - s(24), floorY - s(10), s(5), s(12), '#281711');
   px(ctx, cx + s(19), floorY - s(10), s(5), s(12), '#281711');
   // High wingback velvet body
-  px(ctx, cx - s(28), floorY - s(64), s(56), s(52), '#682420');
-  px(ctx, cx - s(24), floorY - s(70), s(48), s(10), '#732924');
+  px(ctx, cx - s(28), floorY - s(64), s(56), s(52), '#243554');
+  px(ctx, cx - s(24), floorY - s(70), s(48), s(10), '#2b4066');
   // Gold stitched top trim
-  px(ctx, cx - s(23), floorY - s(69), s(46), 1, 'rgba(232,186,124,0.42)');
+  px(ctx, cx - s(23), floorY - s(69), s(46), 1, 'rgba(232,186,124,0.55)');
   // Wing sides
-  px(ctx, cx - s(32), floorY - s(56), s(8), s(36), '#561c19');
-  px(ctx, cx + s(24), floorY - s(56), s(8), s(36), '#561c19');
+  px(ctx, cx - s(32), floorY - s(56), s(8), s(36), '#1b2842');
+  px(ctx, cx + s(24), floorY - s(56), s(8), s(36), '#1b2842');
   // Outlines
   px(ctx, cx - s(33), floorY - s(56), 1, s(38), INK);
   px(ctx, cx + s(32), floorY - s(56), 1, s(38), INK);
   // Cushioned armrests & seat
-  px(ctx, cx - s(34), floorY - s(32), s(10), s(24), '#7a2c27');
-  px(ctx, cx + s(24), floorY - s(32), s(10), s(24), '#7a2c27');
-  px(ctx, cx - s(24), floorY - s(24), s(48), s(15), '#86332d');
-  px(ctx, cx - s(24), floorY - s(25), s(48), 1, '#a2433a');
+  px(ctx, cx - s(34), floorY - s(32), s(10), s(24), '#293d5e');
+  px(ctx, cx + s(24), floorY - s(32), s(10), s(24), '#293d5e');
+  px(ctx, cx - s(24), floorY - s(24), s(48), s(15), '#2f456b');
+  px(ctx, cx - s(24), floorY - s(25), s(48), 1, '#4a6899');
   px(ctx, cx - s(26), floorY - s(10), s(52), 2, INK);
 }
 
@@ -387,16 +378,20 @@ export function drawP3Layer(layer: 'bg' | 'fireFlames' | 'doorframeFg', target: 
           px(ctx, 0, y, W, 1, y < 118 ? '#3d2419' : '#4e3021');
           if ((y - 98) % 9 === 0) px(ctx, 0, y, W, 1, '#24140e');
         }
-        // Braided rug
-        litEll(ctx, 162, 126, 72, 14, '#6e302c', '#5f2825', '#4b1e1b', 0, false);
+        // Braided New Year's rug (midnight navy, champagne gold, warm plum)
+        litEll(ctx, 162, 126, 72, 14, '#253759', '#1d2d4a', '#162238', 0, false);
         litEll(ctx, 162, 126, 62, 10, '#e8ba7c', '#e8ba7c', '#c9964e', 0, false);
-        litEll(ctx, 162, 126, 56, 8, '#365242', '#365242', '#283d31', 0, false);
-        litEll(ctx, 162, 126, 44, 6, '#6e302c', '#5f2825', '#4b1e1b', 0, false);
-        // Frosty window
+        litEll(ctx, 162, 126, 56, 8, '#5c3340', '#4f2b36', '#3d212a', 0, false);
+        litEll(ctx, 162, 126, 44, 6, '#253759', '#1d2d4a', '#162238', 0, false);
+        // Frosty window with tiny distant firework sparks
         px(ctx, 108, 22, 46, 44, '#14223a');
         px(ctx, 108, 52, 46, 14, '#8daacd');
         px(ctx, 118, 30, 1, 1, '#f0ebdf');
         px(ctx, 138, 36, 2, 2, '#dce5f0');
+        px(ctx, 121, 32, 2, 2, '#ffe694');
+        px(ctx, 117, 30, 1, 1, '#8fd8ff');
+        px(ctx, 126, 31, 1, 1, '#f79aa0');
+        px(ctx, 142, 29, 2, 2, '#d9c2ff');
         px(ctx, 106, 20, 50, 2, INK);
         px(ctx, 130, 22, 2, 44, '#362016');
         px(ctx, 108, 43, 46, 2, '#362016');
@@ -409,14 +404,14 @@ export function drawP3Layer(layer: 'bg' | 'fireFlames' | 'doorframeFg', target: 
         }
         px(ctx, 36, 56, 60, 6, '#392217');
         px(ctx, 50, 74, 32, 24, '#170f0c');
-        // Lush decorated Christmas tree + presents
-        drawLushTree(ctx, 232, 110, 0.86);
-        px(ctx, 202, 100, 15, 13, '#8f3c37');
+        // New Year's midnight grandfather clock + star lanterns + presents
+        drawMidnightClockAndLanterns(ctx, 232, 110, 0.86);
+        px(ctx, 202, 100, 15, 13, '#273d66');
         px(ctx, 209, 100, 2, 13, GOLD_MID);
-        px(ctx, 219, 96, 18, 17, '#2f486b');
-        px(ctx, 227, 96, 3, 17, '#dce5f0');
-        px(ctx, 239, 102, 15, 11, '#355444');
-        px(ctx, 246, 102, 2, 11, '#d98c55');
+        px(ctx, 219, 96, 18, 17, '#dfd6c3');
+        px(ctx, 227, 96, 3, 17, '#d49b4b');
+        px(ctx, 239, 102, 15, 11, '#563452');
+        px(ctx, 246, 102, 2, 11, '#f0b3a0');
         // Cozy tufted wingback chair & pixel Santa reading list
         drawWingbackChair(ctx, 162, 114, 0.72);
         litEll(ctx, 162, 92, 15, 15, COAT_LIT, COAT_MID, COAT_SHD, 4);
@@ -517,10 +512,10 @@ export function drawP5BgAndFx(layer: 'bg' | 'fireFlames' | 'listScroll' | 'arm',
         g.addColorStop(1, 'rgba(217,140,85,0)');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, W, H);
-        // Soft bokeh tree circles right
-        disc(ctx, 272, 58, 18, 'rgba(46,99,70,0.38)');
-        disc(ctx, 286, 86, 11, 'rgba(255,217,140,0.3)');
-        disc(ctx, 258, 112, 14, 'rgba(232,186,124,0.24)');
+        // Warm champagne-gold & midnight-indigo New Year's lantern bokeh right
+        disc(ctx, 272, 58, 18, 'rgba(232,186,124,0.32)');
+        disc(ctx, 286, 86, 11, 'rgba(141,170,205,0.26)');
+        disc(ctx, 258, 112, 14, 'rgba(255,224,154,0.36)');
         // Clean tufted wingback chair silhouette behind Santa
         drawWingbackChair(ctx, 168, 178, 1.85);
       } else if (layer === 'fireFlames') {
@@ -581,11 +576,17 @@ export function drawP6Layer(layer: 'bg' | 'santaArm' | 'playerGroup', target: HT
           px(ctx, bx, 0, 7, 146, '#291711');
           px(ctx, bx + 7, 0, 1, 146, '#633f2b');
         }
-        // Subtle pine garland & warm fairy bulbs draped along top beam
+        // New Year's gold & midnight-navy bunting pennants + warm fairy lights along top beam
         for (let x = 92; x < W - 8; x += 2) {
           const gy = 13 + Math.round(Math.sin(((x - 92) / 140) * Math.PI * 2) * 3);
-          px(ctx, x, gy, 3, 2, '#1f4232');
-          if ((x - 92) % 24 === 0) px(ctx, x, gy + 1, 2, 2, '#fff1c2');
+          px(ctx, x, gy, 2, 1, GOLD_MID);
+          if ((x - 92) % 12 === 0 && x < W - 16) {
+            const pCol = ((x - 92) / 12) % 2 === 0 ? GOLD_MID : '#273d66';
+            px(ctx, x, gy + 1, 7, 3, pCol);
+            px(ctx, x + 1, gy + 4, 5, 2, pCol);
+            px(ctx, x + 3, gy + 6, 1, 1, pCol);
+          }
+          if ((x - 92) % 24 === 0) px(ctx, x, gy + 1, 2, 2, '#fff5d4');
         }
 
         // 2. Warm wooden floorboards with perspective seams
@@ -594,12 +595,20 @@ export function drawP6Layer(layer: 'bg' | 'santaArm' | 'playerGroup', target: HT
           if ((y - 146) % 11 === 0) px(ctx, 0, y, W, 1, '#22130d');
         }
 
-        // 3. Frosty mullioned window in back center-left showing winter night
+        // 3. Frosty mullioned window in back center-left showing winter night & distant fireworks
         px(ctx, 114, 34, 58, 54, '#132038');
         px(ctx, 114, 72, 58, 16, '#8daacd');
         px(ctx, 114, 72, 58, 2, '#dce5f0');
         px(ctx, 126, 44, 1, 1, '#f0ebdf');
         px(ctx, 152, 48, 2, 2, '#dce5f0');
+        // Tiny firework bursts in night sky
+        px(ctx, 126, 51, 2, 2, '#ffe694');
+        px(ctx, 122, 48, 1, 1, '#8fd8ff');
+        px(ctx, 131, 49, 1, 1, '#f79aa0');
+        px(ctx, 127, 46, 1, 1, '#fff5d4');
+        px(ctx, 155, 42, 2, 2, '#d9c2ff');
+        px(ctx, 152, 40, 1, 1, '#ffe694');
+        px(ctx, 159, 44, 1, 1, '#8fd8ff');
         px(ctx, 110, 30, 66, 4, '#2f1c14');
         px(ctx, 110, 88, 66, 5, '#4c2f20');
         px(ctx, 110, 30, 4, 60, '#2f1c14');
@@ -607,7 +616,7 @@ export function drawP6Layer(layer: 'bg' | 'santaArm' | 'playerGroup', target: HT
         px(ctx, 141, 34, 3, 54, '#2f1c14');
         px(ctx, 114, 59, 58, 3, '#2f1c14');
 
-        // 4. Rustic open wooden doorway on far left showing snowy pine night
+        // 4. Rustic open wooden doorway on far left showing snowy pine night & firework sparks
         px(ctx, 0, 26, 62, 122, '#132138');
         // Distant moonlit snowy hill & pine silhouette outside
         px(ctx, 0, 124, 62, 24, '#8daacd');
@@ -619,6 +628,10 @@ export function drawP6Layer(layer: 'bg' | 'santaArm' | 'playerGroup', target: HT
         px(ctx, 12, 46, 2, 2, '#f0ebdf');
         px(ctx, 44, 62, 2, 2, '#dce5f0');
         px(ctx, 28, 38, 1, 1, '#f0ebdf');
+        px(ctx, 35, 52, 2, 2, '#ffe694');
+        px(ctx, 31, 49, 1, 1, '#f79aa0');
+        px(ctx, 40, 50, 1, 1, '#8fd8ff');
+        px(ctx, 36, 47, 1, 1, '#fff5d4');
         // Proper rustic timber doorframe trim + swung-open interior door leaf with wreath
         px(ctx, 0, 22, 68, 5, '#2b1a13');
         px(ctx, 60, 22, 8, 128, '#382218');
@@ -634,20 +647,20 @@ export function drawP6Layer(layer: 'bg' | 'santaArm' | 'playerGroup', target: HT
         ctx.fillStyle = moonSpill;
         ctx.fillRect(0, 144, 140, 56);
 
-        // 5. Rich braided crimson / gold / pine rug under Santa
-        litEll(ctx, 246, 178, 108, 21, '#682b27', '#5a2421', '#481b19', 0, false);
+        // 5. Rich braided midnight-navy / gold / plum rug under Santa
+        litEll(ctx, 246, 178, 108, 21, '#253759', '#1d2d4a', '#162238', 0, false);
         litEll(ctx, 246, 178, 96, 17, '#e0b06e', '#e0b06e', '#b98847', 0, false);
-        litEll(ctx, 246, 178, 90, 15, '#335241', '#335241', '#263e31', 0, false);
-        litEll(ctx, 246, 178, 76, 12, '#6f2e2a', '#5f2623', '#4b1c1a', 0, false);
+        litEll(ctx, 246, 178, 90, 15, '#5c3340', '#4d2a35', '#3b2029', 0, false);
+        litEll(ctx, 246, 178, 76, 12, '#253759', '#1d2d4a', '#162238', 0, false);
 
-        // 6. Lush decorated Christmas tree + wrapped presents stacked right
-        drawLushTree(ctx, 336, 158, 1.15);
-        px(ctx, 294, 144, 22, 17, '#8f3c37');
+        // 6. New Year's midnight grandfather clock + star lanterns + wrapped presents right
+        drawMidnightClockAndLanterns(ctx, 336, 158, 1.15);
+        px(ctx, 294, 144, 22, 17, '#273d66');
         px(ctx, 303, 144, 4, 17, GOLD_MID);
-        px(ctx, 318, 138, 24, 23, '#2f486b');
-        px(ctx, 328, 138, 4, 23, '#dce5f0');
-        px(ctx, 344, 148, 22, 14, '#355444');
-        px(ctx, 353, 148, 4, 14, '#d98c55');
+        px(ctx, 318, 138, 24, 23, '#dfd6c3');
+        px(ctx, 328, 138, 4, 23, '#d49b4b');
+        px(ctx, 344, 148, 22, 14, '#563452');
+        px(ctx, 353, 148, 4, 14, '#f0b3a0');
 
         // 7. Tufted crimson wingback armchair + High-Detail Santa Claus!
         drawWingbackChair(ctx, 250, 176, 1.12);

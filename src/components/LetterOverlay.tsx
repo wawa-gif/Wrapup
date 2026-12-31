@@ -9,7 +9,7 @@ interface LetterOverlayProps {
 
 export const LetterOverlay: React.FC<LetterOverlayProps> = ({ letter, onContinue, onRevisitGift }) => {
   return (
-    <div className="letter-overlay" role="dialog" aria-label="Personal Christmas Letter">
+    <div className="letter-overlay" role="dialog" aria-label="Personal New Year's Letter">
       <article className="parchment-surface letter-sheet">
         {letter.dateLabel && <div className="letter-date">{letter.dateLabel}</div>}
         <h2 className="letter-greeting">{letter.greeting}</h2>

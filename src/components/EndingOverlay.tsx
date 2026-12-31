@@ -44,9 +44,9 @@ export const EndingOverlay: React.FC<EndingOverlayProps> = ({
   };
 
   return (
-    <div className="ending-overlay" role="region" aria-label="Holiday Farewell">
-      <h1 className="ending-headline">Happy Holidays &amp; New Year, {recipient.displayName}.</h1>
-      <p className="ending-sub">Wrapped with love.</p>
+    <div className="ending-overlay" role="region" aria-label="New Year's Farewell">
+      <h1 className="ending-headline">Happy New Year, {recipient.displayName}.</h1>
+      <p className="ending-sub">Wrapped with love for 2027.</p>
       <div className="ending-brand">WrapUp</div>
 
       <nav className="ending-actions" aria-label="Afterword actions">
@@ -74,7 +74,7 @@ export const EndingOverlay: React.FC<EndingOverlayProps> = ({
           {sent ? (
             <>
               <p style={{ fontFamily: 'var(--font-hand)', fontSize: '1.85rem', margin: '4px 0 8px' }}>
-                Your note has been tucked under the tree. ✦
+                Your note has been tucked beside the midnight hearth. ✦
               </p>
               <button type="button" className="ink-action-btn" onClick={() => setComposerOpen(false)}>
                 Close
@@ -86,7 +86,7 @@ export const EndingOverlay: React.FC<EndingOverlayProps> = ({
                 htmlFor="wrapup-note-box"
                 style={{ display: 'block', fontFamily: 'var(--font-hand)', fontSize: '1.7rem', marginBottom: 8 }}
               >
-                Send a holiday wish back
+                Send a New Year&apos;s wish back
               </label>
               <textarea
                 id="wrapup-note-box"

@@ -24,6 +24,23 @@ export interface CabinEntranceOptions {
   onComplete: () => void;
 }
 
+interface WindowFireworkSpark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+}
+
+interface WindowFirework {
+  gfx: Graphics;
+  color: number;
+  sparks: WindowFireworkSpark[];
+}
+
+const WIN_FIREWORK_COLORS = [0xffe694, 0x8fd8ff, 0xf79aa0, 0xd9c2ff];
+
 export class CabinInteriorScene {
   public readonly container = new Container();
   private readonly textures: PixelCabinTextures;
@@ -37,6 +54,9 @@ export class CabinInteriorScene {
   private readonly candleGlow: Sprite;
   private readonly treeLights: Sprite;
   private readonly windowSnow: SnowSystem;
+  private readonly windowFireworksLayer = new Container();
+  private readonly windowFireworks: WindowFirework[] = [];
+  private winFwCooldown = 1.2;
   private readonly embers: EmberSystem;
   private readonly dustMotes: DustMote[] = [];
 
@@ -90,7 +110,7 @@ export class CabinInteriorScene {
     winSnowWrap.y = 42;
     winSnowWrap.mask = winMask;
     this.windowSnow = new SnowSystem(this.textures.snowDot, 74, 70, 18, 'far');
-    winSnowWrap.addChild(this.windowSnow.container);
+    winSnowWrap.addChild(this.windowFireworksLayer, this.windowSnow.container);
     const winFrost = new Sprite(this.textures.windowSnowOverlay);
     winFrost.x = 160;
     winFrost.y = 42;
@@ -427,6 +447,7 @@ export class CabinInteriorScene {
     }
 
     if (!reducedMotion) {
+      this.updateWindowFireworks(dtSec);
       const firePulse = Math.sin(this.elapsed * 4.8) * 0.06 + Math.sin(this.elapsed * 9.3) * 0.03;
       this.fireGlow.alpha = 0.56 + firePulse;
       this.lightShafts.alpha = 0.84 + firePulse * 0.8;
@@ -441,6 +462,8 @@ export class CabinInteriorScene {
         if (m.sprite.x > PIXEL_W + 8) m.sprite.x = -8;
         m.sprite.y = m.baseY + Math.sin(this.elapsed * m.bobSpeed + m.phase) * m.bobAmp;
       }
+    } else if (this.windowFireworks.length > 0) {
+      this.clearWindowFireworks();
     }
 
     if (this.currentExpression !== 'delighted' && this.currentExpression !== 'fond') {
@@ -457,8 +480,66 @@ export class CabinInteriorScene {
     }
   }
 
+  private clearWindowFireworks(): void {
+    for (const fw of this.windowFireworks) {
+      this.windowFireworksLayer.removeChild(fw.gfx);
+      fw.gfx.destroy();
+    }
+    this.windowFireworks.length = 0;
+  }
+
+  private updateWindowFireworks(dtSec: number): void {
+    this.winFwCooldown -= dtSec;
+    if (this.winFwCooldown <= 0 && this.windowFireworks.length < 2) {
+      const cx = 10 + Math.random() * 54;
+      const cy = 8 + Math.random() * 26;
+      const color = WIN_FIREWORK_COLORS[Math.floor(Math.random() * WIN_FIREWORK_COLORS.length)];
+      const gfx = new Graphics();
+      this.windowFireworksLayer.addChild(gfx);
+      const count = 6 + Math.floor(Math.random() * 3);
+      const sparks: WindowFireworkSpark[] = [];
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        const speed = 7 + Math.random() * 10;
+        sparks.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0,
+          maxLife: 0.9 + Math.random() * 0.35,
+        });
+      }
+      this.windowFireworks.push({ gfx, color, sparks });
+      this.winFwCooldown = 2.4 + Math.random() * 1.8;
+    }
+
+    for (let i = this.windowFireworks.length - 1; i >= 0; i--) {
+      const fw = this.windowFireworks[i];
+      fw.gfx.clear();
+      let alive = false;
+      for (const sp of fw.sparks) {
+        sp.life += dtSec;
+        if (sp.life >= sp.maxLife) continue;
+        alive = true;
+        sp.x += sp.vx * dtSec;
+        sp.y += sp.vy * dtSec;
+        sp.vx *= 0.96;
+        sp.vy = sp.vy * 0.96 + 6 * dtSec;
+        const alpha = 0.85 * Math.pow(1 - sp.life / sp.maxLife, 1.4);
+        fw.gfx.rect(Math.round(sp.x), Math.round(sp.y), 1, 1).fill({ color: fw.color, alpha });
+      }
+      if (!alive) {
+        this.windowFireworksLayer.removeChild(fw.gfx);
+        fw.gfx.destroy();
+        this.windowFireworks.splice(i, 1);
+      }
+    }
+  }
+
   public dispose(): void {
     this.entranceTimeline?.kill();
+    this.clearWindowFireworks();
     gsap.killTweensOf(this.santaHead);
     gsap.killTweensOf(this.santaGroup);
     gsap.killTweensOf(this.world);

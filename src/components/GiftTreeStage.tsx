@@ -22,7 +22,7 @@ export const GiftTreeStage: React.FC<GiftTreeStageProps> = ({
   const count = recipient.gifts.length;
 
   return (
-    <div className="gift-tree-overlay" role="dialog" aria-label="Presents beneath the tree">
+    <div className="gift-tree-overlay" role="dialog" aria-label="New Year's presents">
       <div className="gift-tree-header">
         <h2 className="gift-tree-title">
           {count === 0
@@ -34,7 +34,7 @@ export const GiftTreeStage: React.FC<GiftTreeStageProps> = ({
         <p className="gift-tree-sub">
           {count === 0
             ? 'Warm yourself by the fireplace, or leave a parcel for someone else.'
-            : 'Choose any present beneath the tree. You can open them in any order.'}
+            : 'Choose any present beside the midnight clock. You can open them in any order.'}
         </p>
       </div>
 
