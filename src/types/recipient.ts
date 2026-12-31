@@ -23,7 +23,8 @@ export type BlindBoxSeriesId =
   | 'labubu'
   | 'popmarts'
   | 'actual_cars'
-  | 'anime';
+  | 'anime'
+  | 'nyota_where_moments_meet';
 
 export type WrappingPattern = 'solid' | 'stars' | 'stripes' | 'snowflake' | 'twine';
 

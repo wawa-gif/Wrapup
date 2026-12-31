@@ -14,6 +14,7 @@ import {
   buildCarKeyFigure,
   buildLabubuFigure,
   buildMiniCarFigure,
+  buildNyotaFigure,
   buildPopmartFigure,
 } from '../systems/blindBoxModels';
 import type { BlindBoxSeriesId } from '../types/recipient';
@@ -265,6 +266,54 @@ function makeBoxFaceTexture(
       ctx.fillStyle = series.boxColors.accent;
       ctx.font = 'bold 24px sans-serif';
       ctx.fillText('CHIBI LEGENDS', cx, cy + 165);
+    } else if (series.id === 'nyota_where_moments_meet') {
+      // Dreamy sage/cream crescent moon & Lumi cat-ear silhouette emblem
+      const grad = ctx.createRadialGradient(cx, cy, 12, cx, cy, 134);
+      grad.addColorStop(0, '#FFF5D8');
+      grad.addColorStop(0.55, series.boxColors.accent);
+      grad.addColorStop(1, 'rgba(106,131,118,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 134, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#2B3A33';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 114, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = series.boxColors.accent;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 114, 0, Math.PI * 2);
+      ctx.stroke();
+      // Cute cat-ear Lumi silhouette perched inside crescent
+      ctx.fillStyle = series.boxColors.secondary;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 12, 46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx - 42, cy - 10);
+      ctx.lineTo(cx - 32, cy - 52);
+      ctx.lineTo(cx - 8, cy - 26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx + 42, cy - 10);
+      ctx.lineTo(cx + 32, cy - 52);
+      ctx.lineTo(cx + 8, cy - 26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#3A2A24';
+      ctx.beginPath();
+      ctx.arc(cx - 16, cy + 10, 6, 0, Math.PI * 2);
+      ctx.arc(cx + 16, cy + 10, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = series.boxColors.accent;
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('✦', cx - 68, cy - 58);
+      ctx.fillText('✧', cx + 68, cy - 42);
+      ctx.fillStyle = series.boxColors.secondary;
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillText('WHERE MOMENTS MEET · PLUSH', cx, cy + 165);
     } else {
       // Quiet moonlit star medallion
       const grad = ctx.createRadialGradient(cx, cy, 12, cx, cy, 136);
@@ -1099,6 +1148,9 @@ export default function BlindBox3DStage({
         break;
       case 'anime':
         figureGroup = buildAnimeFigure(pulledFigure);
+        break;
+      case 'nyota':
+        figureGroup = buildNyotaFigure(pulledFigure);
         break;
     }
 

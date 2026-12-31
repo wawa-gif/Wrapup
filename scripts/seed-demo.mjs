@@ -536,9 +536,21 @@ function main() {
       dialogue: [
         { id: '44444444-4444-4444-8444-444444441501', text: 'Ah, [Name]! Welcome in from the midnight snow — just in time to ring in the New Year!', expression: 'delighted' },
         { id: '44444444-4444-4444-8444-444444441502', text: 'Let me check my brass-bound ledger... yes, your name is right here beside the firelight.', expression: 'checking_list' },
-        { id: '44444444-4444-4444-8444-444444441503', text: 'Someone wanted to make sure you started the year with something special waiting beside the midnight clock.', expression: 'warm' },
+        { id: '44444444-4444-4444-8444-444444441503', text: 'Someone tucked a Nyota: Where Moments Meet blind box right beside the midnight clock for you!', expression: 'warm' },
       ],
-      gifts: [],
+      gifts: [
+        {
+          id: '33333333-3333-4333-8333-333333331502',
+          title: 'Nyota: Where Moments Meet (3D Blind Box)',
+          description: 'Shake, tear open the foil, and meet Nyota & Lumi.',
+          message: 'Happy New Year! Shake the box first — then tear open the foil to see which Nyota moment you pulled.',
+          giftType: 'blind_box',
+          payload: { blindBoxSeries: 'nyota_where_moments_meet' },
+          wrappingStyle: 'stars',
+          paperColor: '#6A8376',
+          ribbonColor: '#F0C76B',
+        },
+      ],
     },
   ];
 
@@ -608,7 +620,7 @@ function main() {
   console.log(`  • Raeka (Ilocos)   : http://localhost:5173/?invite=wrapup-raeka-2026 (Fuggler Alley Cat)`);
   console.log(`  • Paul (Gaming)    : http://localhost:5173/?invite=wrapup-paul-2026 (Fuggler Alley Cat)`);
   console.log(`  • Ram (Roblox/Rest): http://localhost:5173/?invite=wrapup-ram-2026 (Fuggler Classic)`);
-  console.log(`  • Michyla (NewYear): http://localhost:5173/?invite=wrapup-michyla-2027 (no gifts yet)`);
+  console.log(`  • Michyla (NewYear): http://localhost:5173/?invite=wrapup-michyla-2027 (Nyota: Where Moments Meet)`);
   if (localUserProfile) {
     console.log(`  • Signed-in User   : ${localUserProfile.displayName} (2 sample received gifts)`);
   }
